@@ -48,10 +48,24 @@ struct DetailView: View {
                 // 숫자 카드
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     ForEach(item.metrics.prefix(3), id: \.self) { m in StatTile(label: m.label, value: m.value) }
-                    StatTile(label: "담당", value: owner ?? "없음", color: owner == nil ? HN.sub : HN.blueSoft)
+                    StatTile(label: "담당", value: owner ?? "없음", color: Member.named(owner)?.color ?? HN.sub)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
+
+                // 담당자 정하기
+                if status != .done {
+                    Card(padding: EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14)) {
+                        Text(owner == nil ? "담당자 정하기" : "담당자 바꾸기")
+                            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                            .padding(.leading, 2).padding(.bottom, 12)
+                        AssigneePicker(selected: Member.named(owner)) { m in
+                            store.take(item.id, me: m.name)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                }
 
                 // 진행 상황
                 let ev = store.timeline(item)
@@ -99,7 +113,9 @@ struct DetailView: View {
             Group {
                 switch status {
                 case .waiting:
-                    Button("내가 볼게요") { store.take(item.id, me: profile.displayName) }.buttonStyle(PrimaryButtonStyle())
+                    if let me = Member.named(profile.displayName) {
+                        Button("내가 맡을게요") { store.take(item.id, me: me.name) }.buttonStyle(PrimaryButtonStyle())
+                    }
                 case .doing:
                     Button(item.kind == .bid ? "검토 끝났어요" : "해결됐어요") { store.resolve(item.id) }.buttonStyle(PrimaryButtonStyle())
                 case .done:

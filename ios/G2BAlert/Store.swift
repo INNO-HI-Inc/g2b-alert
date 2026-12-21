@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// 알림 피드 + 처리 상태. 상태는 아직 이 기기에만 저장된다(팀 공유 서버는 다음 단계).
+/// 알림 피드 + 처리 상태. 담당·상태는 TeamSync(Firestore)로 팀과 공유하고, 기기에도 캐시한다.
 @Observable
 @MainActor
 final class Store {
@@ -130,6 +130,7 @@ final class Store {
         r.owner = me
         r.takenAt = .now
         records[id] = r
+        TeamSync.shared.write(id, r)
         if let i = item(id) { IncidentActivity.start(i, owner: me) }
     }
 
@@ -138,11 +139,13 @@ final class Store {
         r.status = .done
         r.doneAt = .now
         records[id] = r
+        TeamSync.shared.write(id, r)
         IncidentActivity.end(id)
     }
 
     func reopen(_ id: String) {
         records[id] = nil
+        TeamSync.shared.write(id, nil)
         IncidentActivity.end(id)
     }
 

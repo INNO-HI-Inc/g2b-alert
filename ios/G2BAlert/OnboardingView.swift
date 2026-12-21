@@ -85,20 +85,17 @@ struct OnboardingView: View {
     private var nameStep: some View {
         @Bindable var profile = profile
         return VStack(alignment: .leading, spacing: 0) {
-            Text("팀에서 뭐라고\n부르면 될까요?").font(.system(size: 26, weight: .heavy)).lineSpacing(4)
-            Text("이름").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 24)
-            TextField("", text: $profile.name, prompt: Text("예: 김이노").foregroundStyle(HN.dim))
-                .font(.system(size: 22, weight: .bold))
-                .textContentType(.name)
-                .padding(.vertical, 12)
-                .overlay(alignment: .bottom) { Rectangle().fill(profile.name.isEmpty ? Color(hex: 0x3A414C) : .white).frame(height: 2) }
+            Text("누구세요?").font(.system(size: 26, weight: .heavy)).lineSpacing(4)
+            Text("내 색이 담당자 표시에 쓰여요").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 24)
+            AssigneePicker(selected: Member.named(profile.name)) { profile.name = $0.name }
+                .padding(.top, 12)
             Text("프로필").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 26)
             AvatarPicker(size: 46, columns: 6).padding(.top, 12)
             PhotoButton().padding(.top, 14)
             Text("팀원에게는 이렇게 보여요").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 22)
             HStack(spacing: 10) {
                 AvatarView(size: 34)
-                (Text("\(profile.displayName)님").bold() + Text("이 보는 중")).font(.system(size: 15))
+                OwnerTag(name: profile.displayName)
                 Spacer()
                 StatusPill(status: .doing)
             }
@@ -141,8 +138,8 @@ struct OnboardingView: View {
         VStack(spacing: 4) {
             switch step {
             case 1:
-                Button("다음") { step = 2 }.buttonStyle(PrimaryButtonStyle(filled: !profile.name.trimmingCharacters(in: .whitespaces).isEmpty))
-                    .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("다음") { step = 2 }.buttonStyle(PrimaryButtonStyle(filled: Member.named(profile.name) != nil))
+                    .disabled(Member.named(profile.name) == nil)
             case 3:
                 Button("알림 허용하기") { Task { await push.requestPermission(); finish() } }.buttonStyle(PrimaryButtonStyle())
                 Button("나중에 할게요") { finish() }

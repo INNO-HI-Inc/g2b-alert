@@ -82,7 +82,7 @@ struct MainView: View {
                 .padding(.bottom, 8)
         }
         .background(HN.bg)
-        .task { await store.load() }
+        .task { TeamSync.shared.start(store: store); await store.load() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await store.load(); await push.refreshAuthorization() } }
         }

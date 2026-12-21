@@ -82,8 +82,14 @@ struct HomeView: View {
 
             HStack(spacing: 8) {
                 if let top {
-                    Button("내가 볼게요") { store.take(top.id, me: profile.displayName) }
-                        .buttonStyle(PrimaryButtonStyle())
+                    Menu {
+                        ForEach(Member.allCases) { m in
+                            Button(m.name) { store.take(top.id, me: m.name) }
+                        }
+                    } label: {
+                        Text("담당자 정하기")
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
                     NavigationLink("자세히", value: top.id).buttonStyle(GlassButtonStyle())
                 } else if let next = store.nextDeadline {
                     Button { tab = .schedule } label: {
@@ -225,10 +231,14 @@ struct AlertRow: View {
                     .foregroundStyle(status == .done ? HN.sub : .white)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(owner.map { status == .done ? "\($0)님 처리" : "\($0)님 보는 중" } ?? item.meta)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(Color(hex: 0xC9D0D9))
-                    .lineLimit(1)
+                if let owner {
+                    OwnerTag(name: owner, done: status == .done)
+                } else {
+                    Text(item.meta)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Color(hex: 0xC9D0D9))
+                        .lineLimit(1)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             StatusPill(status: status)

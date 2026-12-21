@@ -18,12 +18,15 @@
 		3F97966C77D407B1682941F0 /* MyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CFC7777A5CB3B8B0282E8A1 /* MyView.swift */; };
 		4508BAF69F10B1A945911897 /* Push.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EF08BA1ECDA75947DDA4F55 /* Push.swift */; };
 		46A3462958A652E574735EE2 /* icon_bid.png in Resources */ = {isa = PBXBuildFile; fileRef = EE82DB68C9C37A432C237084 /* icon_bid.png */; };
+		4708563633233C68BDE2B908 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 29882A2B3D61217F2AA31F49 /* FirebaseAuth */; };
+		4E6D39F61C98DD414C2D7FE0 /* Team.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA4B474D25AC9D313AC8450D /* Team.swift */; };
 		51EB98E3A7FD7D48E3302E76 /* IncidentAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 867CEB73467F87907AF2E15D /* IncidentAttributes.swift */; };
 		6C58BFF3386D1DF07DF1E862 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27B88DF4743BB7539C56BF7 /* Store.swift */; };
 		6C675DDE10374AD959127370 /* icon_notice.png in Resources */ = {isa = PBXBuildFile; fileRef = F54BCF76FF346EB172031129 /* icon_notice.png */; };
 		88716A8E0D680E600A9353A8 /* HiNowWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 643A1BA7E0F4B32E3969124F /* HiNowWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		8A4E204E72970AC81D846D06 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B894147E097CAE8B3154FBFA /* OnboardingView.swift */; };
 		8F345AC649271B17A4E1948A /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C9B04BAAFACB84962AA292 /* Theme.swift */; };
+		94EAAD79103BFFC02D71C2EF /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = F28DC82A9521232DC1D5A538 /* FirebaseFirestore */; };
 		95DD245DE3F1181C5968662B /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 663B89B5D6C747E6FA585A82 /* NotificationService.swift */; };
 		A3045151D1C6650934D11EC0 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5B51CB43011491B91D8699 /* Models.swift */; };
 		A4B357092377F6FB7227D968 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 4D06DDEF7295CDEF5C7B49EC /* FirebaseMessaging */; };
@@ -102,6 +105,7 @@
 		EE82DB68C9C37A432C237084 /* icon_bid.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon_bid.png; sourceTree = "<group>"; };
 		F22DE573B73F3818AC09D2DF /* HiNowWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HiNowWidgets.swift; sourceTree = "<group>"; };
 		F54BCF76FF346EB172031129 /* icon_notice.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon_notice.png; sourceTree = "<group>"; };
+		FA4B474D25AC9D313AC8450D /* Team.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Team.swift; sourceTree = "<group>"; };
 		FE421EE6044572CBF6B6CD3C /* Bid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bid.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -111,6 +115,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A4B357092377F6FB7227D968 /* FirebaseMessaging in Frameworks */,
+				4708563633233C68BDE2B908 /* FirebaseAuth in Frameworks */,
+				94EAAD79103BFFC02D71C2EF /* FirebaseFirestore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -167,6 +173,7 @@
 				1ED8773BEF6568E568A027CE /* ScheduleView.swift */,
 				B80B70CEF2B039FFC42A60E3 /* SearchView.swift */,
 				A27B88DF4743BB7539C56BF7 /* Store.swift */,
+				FA4B474D25AC9D313AC8450D /* Team.swift */,
 				C4C9B04BAAFACB84962AA292 /* Theme.swift */,
 			);
 			path = G2BAlert;
@@ -224,6 +231,8 @@
 			name = G2BAlert;
 			packageProductDependencies = (
 				4D06DDEF7295CDEF5C7B49EC /* FirebaseMessaging */,
+				29882A2B3D61217F2AA31F49 /* FirebaseAuth */,
+				F28DC82A9521232DC1D5A538 /* FirebaseFirestore */,
 			);
 			productName = G2BAlert;
 			productReference = 0E5E60EF92B5C166AB3315B9 /* G2BAlert.app */;
@@ -363,6 +372,7 @@
 				33E19246BE7D78270218A4FE /* ScheduleView.swift in Sources */,
 				FFF554AF1A455DD28CD45C3A /* SearchView.swift in Sources */,
 				6C58BFF3386D1DF07DF1E862 /* Store.swift in Sources */,
+				4E6D39F61C98DD414C2D7FE0 /* Team.swift in Sources */,
 				8F345AC649271B17A4E1948A /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -435,7 +445,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -502,7 +512,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -680,10 +690,20 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		29882A2B3D61217F2AA31F49 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8A5735F5B11303E227DE8F4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
 		4D06DDEF7295CDEF5C7B49EC /* FirebaseMessaging */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 8A5735F5B11303E227DE8F4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseMessaging;
+		};
+		F28DC82A9521232DC1D5A538 /* FirebaseFirestore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8A5735F5B11303E227DE8F4A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseFirestore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
