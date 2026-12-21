@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>나라장터 IT 입찰공고</title>
+<meta name="theme-color" content="#14213d">
+<style>
+  :root { --ink:#14213d; --sub:#5c677d; --line:#e3e6ec; --bg:#f6f7f9; --accent:#2457d6; --warn:#d1495b; --ok:#2a9d8f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--ink); color:#fff; padding:20px 16px 16px; position:sticky; top:0; z-index:2; }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 4px; font-size:20px; letter-spacing:-0.3px; }
+  .meta { font-size:12px; opacity:.7; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  input[type=search] { flex:1 1 220px; padding:10px 12px; border-radius:8px; border:0; font-size:15px; }
+  select, label.chk { padding:9px 10px; border-radius:8px; border:0; font-size:14px; background:#fff; color:var(--ink); }
+  label.chk { display:flex; align-items:center; gap:6px; cursor:pointer; }
+  main { padding:12px 16px 48px; }
+  .count { font-size:13px; color:var(--sub); margin:4px 0 10px; }
+  .card { display:block; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:10px; text-decoration:none; color:inherit; transition:border-color .15s; }
+  .card:hover { border-color:var(--accent); }
+  .card.closed { opacity:.5; }
+  .top { display:flex; gap:8px; align-items:flex-start; }
+  .title { font-weight:600; font-size:16px; line-height:1.4; flex:1; }
+  .dday { flex:none; font-size:12px; font-weight:700; padding:3px 8px; border-radius:999px; background:#eef2fb; color:var(--accent); white-space:nowrap; }
+  .dday.soon { background:#fdecee; color:var(--warn); }
+  .dday.over { background:#eee; color:#888; }
+  .tags { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 6px; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:6px; background:var(--bg); color:var(--sub); }
+  .tag.kind { background:#fff4e0; color:#a15c00; }
+  .tag.new { background:#e6f6f4; color:var(--ok); font-weight:600; }
+  .row { font-size:13px; color:var(--sub); display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .row b { color:var(--ink); font-weight:600; }
+  .empty { text-align:center; color:var(--sub); padding:60px 0; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>나라장터 IT 입찰공고</h1>
+    <div class="meta">용역 · IT 개발/구축 · 참가가능지역 서울·전국 · 마지막 반영 <span id="updated">-</span></div>
+    <div class="controls">
+      <input id="q" type="search" placeholder="공고명, 기관명 검색">
+      <select id="sort">
+        <option value="posted">최근 공고순</option>
+        <option value="close">마감 임박순</option>
+        <option value="price">금액 큰 순</option>
+      </select>
+      <label class="chk"><input id="open" type="checkbox" checked> 마감 전만</label>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="count" id="count"></div>
+  <div id="list"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let bids = [];
+
+const parse = (s) => s ? new Date(s.replace(' ', 'T') + (s.length <= 16 ? ':00' : '') + '+09:00') : null;
+const won = (v) => {
+  const n = Number(v) || 0;
+  if (n <= 0) return '-';
+  return n >= 1e8 ? (n / 1e8).toFixed(1) + '억원' : Math.round(n / 1e4).toLocaleString() + '만원';
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const amount = (b) => Number(b.price) || Number(b.budget) || 0;
+
+function dday(close) {
+  const d = parse(close);
+  if (!d) return { text: '-', cls: '' };
+  const ms = d - Date.now();
+  if (ms < 0) return { text: '마감', cls: 'over' };
+  const days = Math.floor(ms / 864e5);
+  if (days === 0) return { text: `오늘 ${close.slice(11, 16)}`, cls: 'soon' };
+  return { text: `D-${days}`, cls: days <= 3 ? 'soon' : '' };
+}
+
+function render() {
+  const q = $('q').value.trim().toLowerCase();
+  const onlyOpen = $('open').checked;
+  const now = Date.now();
+  let list = bids.filter((b) => {
+    if (onlyOpen && parse(b.close) && parse(b.close) < now) return false;
+    if (!q) return true;
+    return (b.title + ' ' + b.org + ' ' + b.ntceOrg + ' ' + b.cls).toLowerCase().includes(q);
+  });
+  const key = $('sort').value;
+  list.sort((a, b) =>
+    key === 'close' ? (a.close || '9').localeCompare(b.close || '9')
+    : key === 'price' ? amount(b) - amount(a)
+    : b.posted.localeCompare(a.posted));
+
+  $('count').textContent = `${list.length}건`;
+  $('list').innerHTML = list.length ? list.map((b) => {
+    const d = dday(b.close);
+    const fresh = now - parse(b.posted) < 864e5;
+    return `<a class="card ${d.cls === 'over' ? 'closed' : ''}" href="${esc(b.url)}" target="_blank" rel="noopener">
+      <div class="top"><div class="title">${esc(b.title)}</div><span class="dday ${d.cls}">${d.text}</span></div>
+      <div class="tags">
+        ${fresh ? '<span class="tag new">NEW</span>' : ''}
+        ${b.kind && b.kind !== '등록공고' ? `<span class="tag kind">${esc(b.kind)}</span>` : ''}
+        ${b.cls ? `<span class="tag">${esc(b.cls)}</span>` : ''}
+        <span class="tag">${esc(b.regions.join(', '))}</span>
+        ${b.method ? `<span class="tag">${esc(b.method)}</span>` : ''}
+      </div>
+      <div class="row">
+        <span>수요기관 <b>${esc(b.org)}</b></span>
+        <span>추정가격 <b>${won(b.price) !== '-' ? won(b.price) : won(b.budget)}</b></span>
+        <span>공고 ${esc(b.posted.slice(0, 16))}</span>
+        <span>마감 ${esc((b.close || '-').slice(0, 16))}</span>
+      </div>
+    </a>`;
+  }).join('') : '<div class="empty">조건에 맞는 공고가 없습니다.</div>';
+}
+
+['q', 'sort', 'open'].forEach((id) => $(id).addEventListener('input', render));
+
+Promise.all([
+  fetch('bids.json', { cache: 'no-store' }).then((r) => r.ok ? r.json() : []),
+  fetch('updated.txt', { cache: 'no-store' }).then((r) => r.ok ? r.text() : '-'),
+]).then(([data, updated]) => {
+  bids = data;
+  $('updated').textContent = updated.trim();
+  render();
+}).catch(() => { $('list').innerHTML = '<div class="empty">공고 데이터를 불러오지 못했습니다.</div>'; });
+</script>
+</body>
+</html>
