@@ -8,8 +8,8 @@ import UIKit
 final class Store {
     static let shared = Store()
 
-    static let bidsURL = URL(string: "https://khwee2000.github.io/g2b-alert/bids.json")!
-    static let alertsURL = URL(string: "https://khwee2000.github.io/g2b-alert/alerts.json")!
+    static let bidsURL = URL(string: "https://inno-hi-inc.github.io/g2b-alert/bids.json")!
+    static let alertsURL = URL(string: "https://inno-hi-inc.github.io/g2b-alert/alerts.json")!
     private static let bidsCache = URL.cachesDirectory.appending(path: "bids.json")
     private static let alertsCache = URL.cachesDirectory.appending(path: "alerts.json")
     private static let recordsKey = "statusRecords"
