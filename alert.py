@@ -284,12 +284,17 @@ def main():
     bids_db = json.loads(BIDS_PATH.read_text(encoding="utf-8")) if BIDS_PATH.exists() else []
     by_no = {b["no"]: b for b in bids_db}
 
-    bids = fetch_all("getBidPblancListInfoServc02", begin, end)
-    cands = [b for b in bids if is_it(b)]
-    region_map = {}
-    if cands:
-        for r in fetch_all("getBidPblancListInfoPrtcptPsblRgn02", begin, end):
-            region_map.setdefault(r["bidNtceNo"], set()).add(r["prtcptPsblRgnNm"].strip())
+    # 나라장터가 응답하지 않아도 크몽 수집·기록 저장은 계속한다
+    try:
+        bids = fetch_all("getBidPblancListInfoServc02", begin, end)
+        cands = [b for b in bids if is_it(b)]
+        region_map = {}
+        if cands:
+            for r in fetch_all("getBidPblancListInfoPrtcptPsblRgn02", begin, end):
+                region_map.setdefault(r["bidNtceNo"], set()).add(r["prtcptPsblRgnNm"].strip())
+    except Exception as e:
+        print(f"  나라장터 조회 실패, 이번 회차는 건너뜀: {e}", file=sys.stderr)
+        bids, cands, region_map = [], [], {}
     print(f"[{now:%m-%d %H:%M}] 용역 {len(bids)}건 → IT {len(cands)}건 조회 ({begin}~{end})")
 
     new_cnt = upd_cnt = 0
