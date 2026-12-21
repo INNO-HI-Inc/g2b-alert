@@ -209,7 +209,7 @@ struct KindToggles: View {
     @EnvironmentObject private var push: Push
 
     var body: some View {
-        ForEach(AlertKind.allCases) { k in
+        ForEach(AlertKind.visible) { k in
             HStack(spacing: 12) {
                 KindIcon(kind: k)
                 VStack(alignment: .leading, spacing: 2) {
@@ -222,7 +222,7 @@ struct KindToggles: View {
                     .tint(HN.blue)
             }
             .padding(.vertical, 10)
-            if k != AlertKind.allCases.last { Divider().overlay(HN.line) }
+            if k != AlertKind.visible.last { Divider().overlay(HN.line) }
         }
     }
 }

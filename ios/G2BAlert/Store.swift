@@ -57,8 +57,15 @@ final class Store {
     /// 마감 안 된 입찰 + 피드 알림
     var items: [HNItem] {
         let b = bids.filter { !$0.isClosed }.map(HNItem.init(bid:))
-        let f = feed.map(HNItem.init(feed:))
+        let f = feed.map(HNItem.init(feed:)).filter { AlertKind.visible.contains($0.kind) }
         return (f + b).sorted(by: order)
+    }
+
+    /// 24시간 안에 새로 올라온 대기 건 (최신순)
+    var fresh: [HNItem] {
+        waiting()
+            .filter { Date.now.timeIntervalSince($0.posted) < 86_400 }
+            .sorted { $0.posted > $1.posted }
     }
 
     func item(_ id: String) -> HNItem? {

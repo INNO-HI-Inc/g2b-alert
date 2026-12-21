@@ -65,7 +65,7 @@ final class Push: NSObject, ObservableObject {
     func syncTopics() {
         guard configured, Messaging.messaging().apnsToken != nil else { return }
         for k in AlertKind.allCases {
-            if isOn(k) { Messaging.messaging().subscribe(toTopic: k.topic) } else { Messaging.messaging().unsubscribe(fromTopic: k.topic) }
+            if isOn(k), AlertKind.visible.contains(k) { Messaging.messaging().subscribe(toTopic: k.topic) } else { Messaging.messaging().unsubscribe(fromTopic: k.topic) }
         }
     }
 

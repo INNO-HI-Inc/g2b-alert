@@ -39,6 +39,9 @@ struct SearchView: View {
                     Text("받은 알림 \(store.items.count)건에서 찾아요")
                         .font(.system(size: 14)).foregroundStyle(HN.sub)
                         .padding(.horizontal, 20).padding(.top, 14)
+                    if !store.fresh.isEmpty {
+                        FreshSection(items: store.fresh).padding(.top, 24)
+                    }
                 } else {
                     Card {
                         HStack {
@@ -72,6 +75,5 @@ struct SearchView: View {
         .background(alignment: .top) { HN.dimBlue.frame(height: 300).ignoresSafeArea() }
         .background(HN.bg)
         .toolbar(.hidden, for: .navigationBar)
-        .onAppear { focused = true }
     }
 }

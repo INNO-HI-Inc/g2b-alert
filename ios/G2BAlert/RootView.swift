@@ -36,7 +36,16 @@ struct MainView: View {
     @EnvironmentObject private var push: Push
     @Environment(\.scenePhase) private var scenePhase
 
+    #if DEBUG
+    // 스크린샷용: -startTab search 처럼 실행 인자로 시작 탭 지정
+    @State private var tab: Tab = {
+        let a = ProcessInfo.processInfo.arguments
+        if let i = a.firstIndex(of: "-startTab"), i + 1 < a.count, let t = Tab.allCases.first(where: { "\($0)" == a[i + 1] }) { return t }
+        return .now
+    }()
+    #else
     @State private var tab: Tab = .now
+    #endif
     @State private var nowPath: [String] = []
     @State private var schedulePath: [String] = []
     @State private var searchPath: [String] = []

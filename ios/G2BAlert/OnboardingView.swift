@@ -57,7 +57,7 @@ struct OnboardingView: View {
             VStack(spacing: 8) {
                 sample(.dash, "대시보드 · 긴급", "반디온 센서 신호가 끊겼어요", "방금", urgent: true)
                 sample(.bid, "입찰 · 오늘 마감", "IT 개발 용역 입찰 공고", "10분 전")
-                sample(.notice, "사내 공지", "연말 정산 서류 제출 안내", "09:00")
+                sample(.web, "메일 확인", "홈페이지로 도입 문의가 왔어요", "09:00")
             }
             .padding(.top, 28)
             .accessibilityHidden(true)

@@ -4,13 +4,15 @@ import Foundation
 enum AlertKind: String, Codable, CaseIterable, Identifiable {
     case dash, bid, notice, web
     var id: String { rawValue }
+    /// 화면에 보이는 종류. 사내 공지는 쓰지 않는다.
+    static let visible: [AlertKind] = [.dash, .bid, .web]
 
     var label: String {
         switch self {
         case .dash: "대시보드"
         case .bid: "입찰"
         case .notice: "사내 공지"
-        case .web: "홈페이지"
+        case .web: "메일 확인"
         }
     }
     var short: String { self == .notice ? "공지" : label }
@@ -22,7 +24,7 @@ enum AlertKind: String, Codable, CaseIterable, Identifiable {
         case .dash: "대시보드 장애"
         case .bid: "입찰 공고"
         case .notice: "사내 공지"
-        case .web: "홈페이지 문의"
+        case .web: "메일 확인"
         }
     }
     var settingSub: String {
@@ -30,7 +32,7 @@ enum AlertKind: String, Codable, CaseIterable, Identifiable {
         case .dash: "반디온 · 고독사 판별 AI · 홈페이지"
         case .bid: "용역 · IT 개발/구축 · 서울/전국"
         case .notice: "전사 공지와 일정"
-        case .web: "도입 문의 폼 접수"
+        case .web: "홈페이지 문의 메일 접수"
         }
     }
 

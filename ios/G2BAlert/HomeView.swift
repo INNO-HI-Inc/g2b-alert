@@ -9,6 +9,7 @@ struct HomeView: View {
     private var urgent: [HNItem] { store.urgentWaiting }
     private var top: HNItem? { urgent.first }
     private var allDone: Bool { store.waiting().isEmpty && !store.items.isEmpty }
+    private var fresh: [HNItem] { store.fresh }
 
     var body: some View {
         ScrollView {
@@ -36,7 +37,7 @@ struct HomeView: View {
 
     private var header: some View {
         HStack {
-            Text("이노하이").font(.system(size: 17, weight: .bold))
+            Text("하이나우").font(.system(size: 22, weight: .heavy)).tracking(-0.5)
             Spacer()
             Button { tab = .my } label: { AvatarView(size: 40) }
                 .accessibilityLabel("내 정보")
@@ -50,19 +51,19 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topTrailing) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(top?.tag ?? "급한 알림 없음")
+                    Text(top?.tag ?? "최근 24시간")
                         .font(.system(size: 14, weight: .bold))
                         .padding(.horizontal, 11).padding(.vertical, 6)
                         .background(Color.white.opacity(0.2), in: Capsule())
-                    Text("\(urgent.count)")
+                    Text("\(top != nil ? urgent.count : fresh.count)")
                         .font(.system(size: 96, weight: .heavy))
                         .tracking(-4)
                         .padding(.top, 6)
                         .contentTransition(.identity)
-                    Text(top != nil ? "긴급 알림이 있어요" : "급한 알림이 없어요")
+                    Text(top != nil ? "긴급 알림이 있어요" : fresh.isEmpty ? "새 공고를 기다리는 중이에요" : "새 공고가 올라왔어요")
                         .font(.system(size: 21, weight: .heavy))
                         .padding(.top, 2)
-                    Text(top?.title ?? "대기 \(store.waiting().count)건은 천천히 봐도 돼요")
+                    Text(top?.title ?? (fresh.isEmpty ? "올라오면 바로 알려 드릴게요" : "전체 대기 \(store.waiting().count)건 · 검색 탭에서 모아 봐요"))
                         .font(.system(size: 15))
                         .opacity(0.88)
                         .lineLimit(2)
@@ -119,13 +120,10 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 CategoryCard(kind: nil, count: store.waiting().count, selected: filter == nil) { filter = nil }
-                ForEach([AlertKind.dash, .bid, .notice]) { k in
+                ForEach(AlertKind.visible) { k in
                     CategoryCard(kind: k, count: store.waiting(k).count, selected: filter == k) { filter = k }
                 }
             }
-            Text("숫자는 아직 처리하지 않은 대기 건이에요")
-                .font(.system(size: 12)).foregroundStyle(HN.sub)
-                .padding(.leading, 4)
         }
         .padding(.horizontal, 16)
         .padding(.top, 22)
@@ -135,7 +133,7 @@ struct HomeView: View {
 
     private var listCard: some View {
         let rows: [HNItem] = allDone ? store.doneToday : store.items.filter { filter == nil || $0.kind == filter }
-        let title = allDone ? "오늘 처리한 일" : (filter?.label ?? "모든 알림")
+        let title = allDone ? "오늘 처리한 일" : (filter?.label ?? "전체 알림")
         return Card {
             HStack {
                 Text(title).font(.system(size: 17, weight: .heavy))
@@ -236,9 +234,6 @@ struct AlertRow: View {
             StatusPill(status: status)
         }
         .padding(.vertical, 16)
-        .padding(.horizontal, isNew ? 10 : 0)
-        .background(isNew ? Color(hex: 0x2B6BE6, alpha: 0.12) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .padding(.horizontal, isNew ? -10 : 0)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel((isNew ? "새 알림, " : "") + "\(item.tag), \(item.title), \(item.meta), \(status.label)")
@@ -247,12 +242,105 @@ struct AlertRow: View {
 
 /// 새로 들어온 알림 표시
 struct NewBadge: View {
+    var onLead = false
     var body: some View {
         Text("NEW")
             .font(.system(size: 11, weight: .heavy))
-            .foregroundStyle(.white)
+            .foregroundStyle(onLead ? HN.blue : .white)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(HN.blue, in: Capsule())
+            .background(onLead ? Color.white : HN.blue, in: Capsule())
             .accessibilityHidden(true)
+    }
+}
+
+/// 새 공고 카드 (가로 스크롤). 첫 장은 파란 그라데이션으로 눈에 띄게.
+struct FreshCard: View {
+    let item: HNItem
+    var lead = false
+
+    private var dday: (text: String, urgent: Bool, today: Bool)? { item.bid?.dday }
+    private var amount: String { item.bid?.amountText ?? "" }
+    private var org: String { item.bid?.org ?? item.source }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                NewBadge(onLead: lead)
+                Text(Fmt.ago(item.posted)).font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(lead ? Color.white.opacity(0.85) : HN.sub)
+                Spacer(minLength: 0)
+                KindIcon(kind: item.kind, size: 34)
+            }
+            Text(item.title)
+                .font(.system(size: 19, weight: .heavy))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+            Text(org)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(lead ? Color.white.opacity(0.85) : HN.sub)
+                .lineLimit(1)
+                .padding(.top, 6)
+            Spacer(minLength: 14)
+            HStack(alignment: .lastTextBaseline) {
+                if !amount.isEmpty {
+                    Text(amount).font(.system(size: 24, weight: .heavy)).foregroundStyle(.white)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 8)
+                if let d = dday {
+                    Text(d.text)
+                        .font(.system(size: 13, weight: .heavy))
+                        .foregroundStyle(lead ? HN.blue : (d.urgent ? HN.ink : .white))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(lead ? Color.white : (d.urgent ? HN.amber : HN.card2), in: Capsule())
+                        .lineLimit(1)
+                }
+            }
+        }
+        .padding(18)
+        .frame(width: 290, height: 230, alignment: .topLeading)
+        .background {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(lead ? AnyShapeStyle(HN.calmCard) : AnyShapeStyle(HN.card))
+        }
+        .overlay {
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .strokeBorder(Color.white.opacity(lead ? 0.18 : 0.06), lineWidth: 1)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("새 공고, \(item.title), \(org), \(amount), \(dday?.text ?? "")")
+    }
+}
+
+/// 새로 올라온 공고 가로 카드 (검색 탭 빈 화면에서 사용)
+struct FreshSection: View {
+    let items: [HNItem]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("새로 올라온 공고").font(.system(size: 20, weight: .heavy))
+                Text("\(items.count)").font(.system(size: 20, weight: .heavy)).foregroundStyle(HN.blueSoft)
+                Spacer()
+                Text("최근 24시간").font(.system(size: 13)).foregroundStyle(HN.sub)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 20)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 12) {
+                    ForEach(Array(items.prefix(10).enumerated()), id: \.element.id) { i, item in
+                        NavigationLink(value: item.id) { FreshCard(item: item, lead: i == 0) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, 16)
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+        }
     }
 }
