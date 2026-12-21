@@ -202,28 +202,57 @@ struct AlertRow: View {
     let status: ItemStatus
     let owner: String?
 
+    /// 24시간 안에 올라온 건
+    private var isNew: Bool {
+        status == .waiting && Date.now.timeIntervalSince(item.posted) < 86_400
+    }
+    /// 3일 안에 마감되는 입찰 (긴급은 아니고, 놓치지 말라는 표시)
+    private var closingSoon: Bool {
+        status == .waiting && (item.bid?.dday.urgent ?? false)
+    }
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             KindIcon(kind: item.kind, urgent: item.urgent && status == .waiting)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.tag)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(item.urgent && status == .waiting ? HN.redSoft : HN.sub)
-                    .lineLimit(1)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    if isNew { NewBadge() }
+                    Text(item.tag)
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(item.urgent && status == .waiting ? HN.redSoft : closingSoon ? HN.amber : HN.sub)
+                        .lineLimit(1)
+                }
                 Text(item.title)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(status == .done ? HN.sub : .white)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(owner.map { status == .done ? "\($0)님 처리" : "\($0)님 보는 중" } ?? item.meta)
-                    .font(.system(size: 14))
-                    .foregroundStyle(HN.sub)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color(hex: 0xC9D0D9))
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             StatusPill(status: status)
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 16)
+        .padding(.horizontal, isNew ? 10 : 0)
+        .background(isNew ? Color(hex: 0x2B6BE6, alpha: 0.12) : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, isNew ? -10 : 0)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityLabel((isNew ? "새 알림, " : "") + "\(item.tag), \(item.title), \(item.meta), \(status.label)")
+    }
+}
+
+/// 새로 들어온 알림 표시
+struct NewBadge: View {
+    var body: some View {
+        Text("NEW")
+            .font(.system(size: 11, weight: .heavy))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(HN.blue, in: Capsule())
+            .accessibilityHidden(true)
     }
 }

@@ -15,6 +15,8 @@ enum HN {
     static let blue = Color(hex: 0x2B6BE6)
     static let blueSoft = Color(hex: 0x9CC1FF)
     static let avatarBG = Color(hex: 0xDFE9FF)
+    /// 마감 임박(긴급 아님) 강조색
+    static let amber = Color(hex: 0xFFC25C)
 
     /// 화면 맨 위 상태 색: 급한 건이 있으면 빨강, 없으면 파랑. 아래로 갈수록 어두운 바탕에 묻힌다.
     static func mood(_ urgent: Bool) -> LinearGradient {
@@ -84,9 +86,9 @@ struct StatusPill: View {
     var body: some View {
         Text(status.label)
             .font(.system(size: 13, weight: .heavy))
-            .foregroundStyle(status == .waiting ? HN.redPill : status == .doing ? HN.blueSoft : HN.sub)
+            .foregroundStyle(status == .waiting ? Color(hex: 0xE6E9EE) : status == .doing ? HN.blueSoft : HN.sub)
             .padding(.horizontal, 9).padding(.vertical, 6)
-            .background(status == .waiting ? Color(hex: 0xE8434F, alpha: 0.16) : status == .doing ? Color(hex: 0x448CFF, alpha: 0.16) : HN.card2,
+            .background(status == .waiting ? Color.white.opacity(0.1) : status == .doing ? Color(hex: 0x448CFF, alpha: 0.16) : HN.card2,
                         in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
