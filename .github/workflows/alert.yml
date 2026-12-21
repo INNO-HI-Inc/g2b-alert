@@ -5,6 +5,11 @@ on:
     # 30분마다 (GitHub 사정으로 몇 분 늦게 돌 수 있음)
     - cron: "*/30 * * * *"
   workflow_dispatch:
+    inputs:
+      test_push:
+        description: "테스트 알림만 보내기 (최근 공고 1건)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -24,13 +29,17 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install --quiet google-auth requests
+
       - name: 새 공고 조회 및 알림
         env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           G2B_SERVICE_KEY: ${{ secrets.G2B_SERVICE_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_PUSH: ${{ inputs.test_push && '1' || '' }}
         run: python alert.py
 
       - name: 기록 저장

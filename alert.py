@@ -139,29 +139,74 @@ def message(r, update=False):
     )
 
 
-def send(text):
+_fcm = {}
+
+
+def fcm_send(rec, update):
+    """FCM 토픽으로 iOS 앱에 푸시. FCM_SERVICE_ACCOUNT = 서비스 계정 키 JSON 전체."""
+    if "token" not in _fcm:
+        from google.oauth2 import service_account
+        import google.auth.transport.requests
+        info = json.loads(os.environ["FCM_SERVICE_ACCOUNT"])
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+        creds.refresh(google.auth.transport.requests.Request())
+        _fcm.update(token=creds.token, project=info["project_id"])
+    price = won(rec["price"]) if won(rec["price"]) != "-" else won(rec["budget"])
+    title = f"🔁 공고 {rec['kind']}" if update else ("🆕 새 IT 입찰공고" if rec["kind"] == "등록공고" else f"🆕 새 IT 입찰공고 ({rec['kind']})")
+    body = f"{rec['title']}\n{rec['org']} · {price} · 마감 {rec['close'][5:16]}"
+    payload = {"message": {
+        "topic": os.environ.get("FCM_TOPIC", "g2b-bids"),
+        "notification": {"title": title, "body": body},
+        "data": {"url": rec["url"], "no": rec["no"]},
+        "apns": {"payload": {"aps": {"sound": "default", "thread-id": "g2b"}}},
+    }}
+    req = urllib.request.Request(
+        f"https://fcm.googleapis.com/v1/projects/{_fcm['project']}/messages:send",
+        json.dumps(payload).encode(),
+        {"Content-Type": "application/json", "Authorization": f"Bearer {_fcm['token']}"})
+    urllib.request.urlopen(req, timeout=30).read()
+
+
+def send(rec, update=False):
+    text = message(rec, update)
     if DRY_RUN:
         print("----\n" + text)
         return
-    sent = False
+
     def post(url, payload):
         req = urllib.request.Request(url, json.dumps(payload).encode(), {"Content-Type": "application/json"})
         urllib.request.urlopen(req, timeout=30).read()
+
+    channels = []
+    if os.environ.get("FCM_SERVICE_ACCOUNT"):
+        channels.append(("앱 푸시", lambda: fcm_send(rec, update)))
     if os.environ.get("SLACK_WEBHOOK_URL"):
-        post(os.environ["SLACK_WEBHOOK_URL"], {"text": text}); sent = True
+        channels.append(("Slack", lambda: post(os.environ["SLACK_WEBHOOK_URL"], {"text": text})))
     if os.environ.get("DISCORD_WEBHOOK_URL"):
-        post(os.environ["DISCORD_WEBHOOK_URL"], {"content": text[:2000]}); sent = True
+        channels.append(("Discord", lambda: post(os.environ["DISCORD_WEBHOOK_URL"], {"content": text[:2000]})))
     if os.environ.get("TELEGRAM_BOT_TOKEN") and os.environ.get("TELEGRAM_CHAT_ID"):
-        post(f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
-             {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "disable_web_page_preview": True})
-        sent = True
-    if not sent:
-        print("----(메신저 미설정)\n" + text)
-    time.sleep(1)  # 메신저 속도 제한 회피
+        channels.append(("Telegram", lambda: post(
+            f"https://api.telegram.org/bot{os.environ['TELEGRAM_BOT_TOKEN']}/sendMessage",
+            {"chat_id": os.environ["TELEGRAM_CHAT_ID"], "text": text, "disable_web_page_preview": True})))
+    if not channels:
+        print("----(알림 채널 미설정)\n" + text)
+    for name, fn in channels:
+        try:
+            fn()
+        except Exception as e:  # 한 채널이 실패해도 기록 저장은 계속
+            body = e.read().decode()[:300] if hasattr(e, "read") else ""
+            print(f"  {name} 전송 실패: {e} {body}", file=sys.stderr)
+    time.sleep(0.5)
 
 
 def main():
     load_dotenv()
+    if os.environ.get("TEST_PUSH") == "1":  # 알림 연결 확인용: 최근 공고 1건을 다시 보냄
+        latest = json.loads(BIDS_PATH.read_text(encoding="utf-8"))[0]
+        print("테스트 알림:", latest["title"])
+        send(latest)
+        return
     now = datetime.now(KST)
     begin = (now - timedelta(hours=int(os.environ.get("LOOKBACK_HOURS", CFG["lookback_hours"])))).strftime("%Y%m%d%H%M")
     end = now.strftime("%Y%m%d%H%M")
@@ -191,14 +236,14 @@ def main():
                 seen[no] = ord_
                 by_no[no] = rec
                 if not first_run:
-                    send(message(rec, update=True)); upd_cnt += 1
+                    send(rec, update=True); upd_cnt += 1
             continue
         if b.get("ntceKindNm") in CFG["skip_kinds"]:
             continue
         seen[no] = ord_
         by_no[no] = rec
         if not first_run:
-            send(message(rec)); new_cnt += 1
+            send(rec); new_cnt += 1
 
     if first_run:
         print(f"첫 실행: 기존 공고 {len(by_no)}건은 알림 없이 기록만 했습니다.")
