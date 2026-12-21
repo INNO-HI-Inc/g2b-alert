@@ -144,6 +144,7 @@ struct DetailView: View {
             if status != .waiting { Button("대기로 되돌리기") { store.reopen(item.id) } }
         }
         .sheet(item: $safari) { SafariView(url: $0).ignoresSafeArea() }
+        .onAppear { store.markRead(item.id) }
     }
 
     private func bigLabel(_ i: HNItem, _ s: ItemStatus) -> String {

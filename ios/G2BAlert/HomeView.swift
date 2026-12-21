@@ -157,7 +157,7 @@ struct HomeView: View {
             LazyVStack(spacing: 0) {
                 ForEach(rows) { item in
                     NavigationLink(value: item.id) {
-                        AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item))
+                        AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item), read: store.isRead(item))
                     }
                     .buttonStyle(.plain)
                     if item.id != rows.last?.id { Divider().overlay(HN.line) }
@@ -206,10 +206,11 @@ struct AlertRow: View {
     let status: ItemStatus
     let owner: String?
     var verdict: Verdict? = nil
+    var read = false
 
     /// 24시간 안에 올라온 건
     private var isNew: Bool {
-        status == .waiting && Date.now.timeIntervalSince(item.posted) < 86_400
+        !read && status == .waiting && Date.now.timeIntervalSince(item.posted) < 86_400
     }
     /// 3일 안에 마감되는 입찰 (긴급은 아니고, 놓치지 말라는 표시)
     private var closingSoon: Bool {
@@ -327,6 +328,7 @@ struct FreshCard: View {
 /// 새로 올라온 공고 가로 카드 (검색 탭 빈 화면에서 사용)
 struct FreshSection: View {
     let items: [HNItem]
+    var readAll: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -334,7 +336,11 @@ struct FreshSection: View {
                 Text("새로 올라온 공고").font(.system(size: 20, weight: .heavy))
                 Text("\(items.count)").font(.system(size: 20, weight: .heavy)).foregroundStyle(HN.blueSoft)
                 Spacer()
-                Text("최근 24시간").font(.system(size: 13)).foregroundStyle(HN.sub)
+                if let readAll {
+                    Button("모두 읽음") { withAnimation { readAll() } }
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(HN.blueSoft)
+                }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 20)

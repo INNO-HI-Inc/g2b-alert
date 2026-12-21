@@ -22,6 +22,14 @@ final class Store {
         didSet { if let d = try? JSONEncoder().encode(records) { UserDefaults.standard.set(d, forKey: Self.recordsKey) } }
     }
 
+    /// 이 폰에서 열어 본 알림 (읽음은 사람마다 따로)
+    var readIDs: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "readIDs") ?? []) {
+        didSet { UserDefaults.standard.set(Array(readIDs), forKey: "readIDs") }
+    }
+    func isRead(_ i: HNItem) -> Bool { readIDs.contains(i.id) }
+    func markRead(_ id: String) { if !readIDs.contains(id) { readIDs.insert(id) } }
+    func markAllRead() { readIDs.formUnion(fresh.map(\.id)) }
+
     init() {
         if let d = try? Data(contentsOf: Self.bidsCache), let v = try? JSONDecoder().decode([Bid].self, from: d) { bids = v }
         if let d = try? Data(contentsOf: Self.alertsCache), let v = try? JSONDecoder().decode([FeedAlert].self, from: d) { feed = v }
@@ -61,10 +69,10 @@ final class Store {
         return (f + b).sorted(by: order)
     }
 
-    /// 24시간 안에 새로 올라온 대기 건 (최신순)
+    /// 24시간 안에 새로 올라온, 아직 안 읽은 대기 건 (최신순)
     var fresh: [HNItem] {
         waiting()
-            .filter { Date.now.timeIntervalSince($0.posted) < 86_400 }
+            .filter { Date.now.timeIntervalSince($0.posted) < 86_400 && !readIDs.contains($0.id) }
             .sorted { $0.posted > $1.posted }
     }
 

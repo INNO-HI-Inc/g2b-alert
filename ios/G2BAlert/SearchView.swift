@@ -40,7 +40,7 @@ struct SearchView: View {
                         .font(.system(size: 14)).foregroundStyle(HN.sub)
                         .padding(.horizontal, 20).padding(.top, 14)
                     if !store.fresh.isEmpty {
-                        FreshSection(items: store.fresh).padding(.top, 24)
+                        FreshSection(items: store.fresh) { store.markAllRead() }.padding(.top, 24)
                     }
                 } else {
                     Card {
@@ -58,7 +58,7 @@ struct SearchView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(results) { item in
                                 NavigationLink(value: item.id) {
-                                    AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item))
+                                    AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item), read: store.isRead(item))
                                 }
                                 .buttonStyle(.plain)
                                 if item.id != results.last?.id { Divider().overlay(HN.line) }

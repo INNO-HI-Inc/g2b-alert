@@ -39,12 +39,12 @@ def load_dotenv():
                 os.environ.setdefault(k.strip(), v.strip())
 
 
-def http_get(url, retries=3):
+def http_get(url, retries=4):
     for i in range(retries):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
                 return r.read().decode("utf-8")
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, OSError) as e:  # 연결 끊김(RemoteDisconnected)도 재시도
             if i == retries - 1:
                 raise
             print(f"  재시도 {i + 1}: {e}", file=sys.stderr)
