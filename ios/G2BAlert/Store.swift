@@ -77,7 +77,8 @@ final class Store {
     /// 급한 대기 → 대기 → 진행 중 → 완료, 같은 단계는 최근 순
     private func order(_ a: HNItem, _ b: HNItem) -> Bool {
         func rank(_ i: HNItem) -> Int {
-            switch status(i) {
+            if verdict(i) == .pass { return 4 }
+            return switch status(i) {
             case .waiting: i.urgent ? 0 : 1
             case .doing: 2
             case .done: 3
@@ -91,9 +92,11 @@ final class Store {
 
     func status(_ i: HNItem) -> ItemStatus { records[i.id]?.status ?? .waiting }
     func owner(_ i: HNItem) -> String? { records[i.id].flatMap { $0.owner.isEmpty ? nil : $0.owner } }
+    func verdict(_ i: HNItem) -> Verdict? { records[i.id]?.verdict }
 
+    /// 처리 안 된 건. "별로"로 표시한 건은 빼고 센다.
     func waiting(_ kind: AlertKind? = nil) -> [HNItem] {
-        items.filter { status($0) == .waiting && (kind == nil || $0.kind == kind) }
+        items.filter { status($0) == .waiting && verdict($0) != .pass && (kind == nil || $0.kind == kind) }
     }
     var urgentWaiting: [HNItem] { waiting().filter(\.urgent) }
 
@@ -141,6 +144,19 @@ final class Store {
         records[id] = r
         TeamSync.shared.write(id, r)
         IncidentActivity.end(id)
+    }
+
+    /// 고려/별로 표시. 같은 걸 다시 누르면 지운다.
+    func setVerdict(_ id: String, _ v: Verdict) {
+        var r = records[id] ?? StatusRecord(status: .waiting, owner: "")
+        r.verdict = r.verdict == v ? nil : v
+        if r.status == .waiting, r.owner.isEmpty, r.verdict == nil {
+            records[id] = nil
+            TeamSync.shared.write(id, nil)
+        } else {
+            records[id] = r
+            TeamSync.shared.write(id, r)
+        }
     }
 
     func reopen(_ id: String) {

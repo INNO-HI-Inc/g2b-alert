@@ -53,8 +53,20 @@ struct DetailView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
 
+                // 고려 / 별로
+                if item.kind == .bid, status == .waiting {
+                    Card(padding: EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14)) {
+                        Text("이 공고, 어떻게 할까요?")
+                            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                            .padding(.leading, 2).padding(.bottom, 12)
+                        VerdictPicker(selected: store.verdict(item)) { store.setVerdict(item.id, $0) }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                }
+
                 // 담당자 정하기
-                if status != .done {
+                if status != .done, store.verdict(item) != .pass {
                     Card(padding: EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14)) {
                         Text(owner == nil ? "담당자 정하기" : "담당자 바꾸기")
                             .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)

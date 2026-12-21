@@ -134,6 +134,13 @@ struct StatusRecord: Codable, Hashable {
     var owner: String
     var takenAt: Date?
     var doneAt: Date?
+    var verdict: Verdict?
+}
+
+/// 입찰 판단: 고려 / 별로(안 함)
+enum Verdict: String, Codable {
+    case consider, pass
+    var label: String { self == .consider ? "고려" : "별로" }
 }
 
 enum Fmt {

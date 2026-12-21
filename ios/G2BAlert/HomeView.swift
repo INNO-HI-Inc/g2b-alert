@@ -157,7 +157,7 @@ struct HomeView: View {
             LazyVStack(spacing: 0) {
                 ForEach(rows) { item in
                     NavigationLink(value: item.id) {
-                        AlertRow(item: item, status: store.status(item), owner: store.owner(item))
+                        AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item))
                     }
                     .buttonStyle(.plain)
                     if item.id != rows.last?.id { Divider().overlay(HN.line) }
@@ -205,6 +205,7 @@ struct AlertRow: View {
     let item: HNItem
     let status: ItemStatus
     let owner: String?
+    var verdict: Verdict? = nil
 
     /// 24시간 안에 올라온 건
     private var isNew: Bool {
@@ -220,7 +221,8 @@ struct AlertRow: View {
             KindIcon(kind: item.kind, urgent: item.urgent && status == .waiting)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
-                    if isNew { NewBadge() }
+                    if let verdict { VerdictTag(verdict: verdict) }
+                    if isNew, verdict != .pass { NewBadge() }
                     Text(item.tag)
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(item.urgent && status == .waiting ? HN.redSoft : closingSoon ? HN.amber : HN.sub)
@@ -244,6 +246,7 @@ struct AlertRow: View {
             StatusPill(status: status)
         }
         .padding(.vertical, 16)
+        .opacity(verdict == .pass ? 0.4 : 1)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel((isNew ? "새 알림, " : "") + "\(item.tag), \(item.title), \(item.meta), \(status.label)")

@@ -48,7 +48,8 @@ final class TeamSync {
                             status: st,
                             owner: d["owner"] as? String ?? "",
                             takenAt: (d["takenAt"] as? Timestamp)?.dateValue(),
-                            doneAt: (d["doneAt"] as? Timestamp)?.dateValue())
+                            doneAt: (d["doneAt"] as? Timestamp)?.dateValue(),
+                            verdict: (d["verdict"] as? String).flatMap(Verdict.init(rawValue:)))
                     }
                     Task { @MainActor in
                         self.online = true
@@ -68,6 +69,7 @@ final class TeamSync {
         var d: [String: Any] = ["status": r.status.rawValue, "owner": r.owner, "updatedAt": FieldValue.serverTimestamp()]
         d["takenAt"] = r.takenAt.map(Timestamp.init(date:)) ?? NSNull()
         d["doneAt"] = r.doneAt.map(Timestamp.init(date:)) ?? NSNull()
+        d["verdict"] = r.verdict?.rawValue ?? NSNull()
         ref.setData(d)
     }
 }
@@ -113,5 +115,51 @@ struct OwnerTag: View {
             Text(done ? "\(name) 처리" : "\(name) 담당").font(.system(size: 14, weight: .bold))
                 .foregroundStyle(m?.color ?? HN.sub)
         }
+    }
+}
+
+/// 고려 / 별로 두 버튼
+struct VerdictPicker: View {
+    let selected: Verdict?
+    let pick: (Verdict) -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            button(.consider, "고려해 볼게요", "star.fill", HN.amber, HN.ink)
+            button(.pass, "별로예요", "hand.thumbsdown.fill", Color(hex: 0x8A94A3), .white)
+        }
+    }
+
+    private func button(_ v: Verdict, _ title: String, _ icon: String, _ color: Color, _ ink: Color) -> some View {
+        let on = selected == v
+        return Button { pick(v) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: icon).font(.system(size: 15, weight: .bold))
+                Text(title).font(.system(size: 16, weight: .heavy))
+            }
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .foregroundStyle(on ? ink : color)
+            .background(on ? color : HN.card2, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(color.opacity(on ? 0 : 0.5), lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// 목록용 작은 표시
+struct VerdictTag: View {
+    let verdict: Verdict
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: verdict == .consider ? "star.fill" : "hand.thumbsdown.fill").font(.system(size: 10, weight: .bold))
+            Text(verdict.label).font(.system(size: 11, weight: .heavy))
+        }
+        .foregroundStyle(verdict == .consider ? HN.ink : .white)
+        .padding(.horizontal, 6).padding(.vertical, 2)
+        .background(verdict == .consider ? HN.amber : Color(hex: 0x5A6370), in: Capsule())
     }
 }

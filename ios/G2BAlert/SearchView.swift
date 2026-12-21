@@ -58,7 +58,7 @@ struct SearchView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(results) { item in
                                 NavigationLink(value: item.id) {
-                                    AlertRow(item: item, status: store.status(item), owner: store.owner(item))
+                                    AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item))
                                 }
                                 .buttonStyle(.plain)
                                 if item.id != results.last?.id { Divider().overlay(HN.line) }
