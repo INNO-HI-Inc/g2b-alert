@@ -93,7 +93,7 @@ struct HNItem: Identifiable, Hashable {
         id = b.no
         kind = .bid
         let d = b.dday
-        urgent = d.today
+        urgent = false  // 입찰은 권유 알림이라 긴급으로 치지 않는다 (긴급은 대시보드 장애 등만)
         tag = "입찰 · " + d.text + (b.kind != "등록공고" && !b.kind.isEmpty ? " · \(b.kind)" : "")
         title = b.title
         meta = "\(b.org) · \(b.amountText)"
