@@ -7,7 +7,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
     # 애플 개발자 계정의 Team ID (developer.apple.com → Membership)로 바꿔 주세요
     DEVELOPMENT_TEAM: "4AL4PF4BK4"

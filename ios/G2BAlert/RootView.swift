@@ -15,10 +15,13 @@ enum Tab: String, CaseIterable {
 
 struct RootView: View {
     @AppStorage("onboarded") private var onboarded = false
+    @AppStorage("teamUnlocked") private var unlocked = false
 
     var body: some View {
         Group {
-            if onboarded {
+            if !unlocked {
+                LockView { unlocked = true }
+            } else if onboarded {
                 MainView()
             } else {
                 OnboardingView { onboarded = true }

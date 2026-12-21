@@ -28,6 +28,7 @@
 		A3045151D1C6650934D11EC0 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5B51CB43011491B91D8699 /* Models.swift */; };
 		A4B357092377F6FB7227D968 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 4D06DDEF7295CDEF5C7B49EC /* FirebaseMessaging */; };
 		B7577938CA13F73BF4CFC2DB /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E0CCCBDDBF294C190F5A2F /* RootView.swift */; };
+		B81C13802D2B6B4BAA18B074 /* LockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2A13F6C611C55BED8855C7 /* LockView.swift */; };
 		BFEC5730E68CC504961F766B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92B326A84E668377E48EB976 /* HomeView.swift */; };
 		D97D33C65BDEB7CFEB4C8216 /* HiNowWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = F22DE573B73F3818AC09D2DF /* HiNowWidgets.swift */; };
 		DC3FA16C7BDD20A1BF5C25A1 /* HiNowNotify.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C3AD49BE2C964896B452D8A4 /* HiNowNotify.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -78,6 +79,7 @@
 		3835D743EE73E69A569AFC78 /* icon_web.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon_web.png; sourceTree = "<group>"; };
 		5A5B51CB43011491B91D8699 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		5CFC7777A5CB3B8B0282E8A1 /* MyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyView.swift; sourceTree = "<group>"; };
+		5E2A13F6C611C55BED8855C7 /* LockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockView.swift; sourceTree = "<group>"; };
 		643A1BA7E0F4B32E3969124F /* HiNowWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HiNowWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		663B89B5D6C747E6FA585A82 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		71E0CCCBDDBF294C190F5A2F /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -156,6 +158,7 @@
 				92B326A84E668377E48EB976 /* HomeView.swift */,
 				C93BD9DF782E84C3175843DA /* IncidentActivity.swift */,
 				881B7E8DBE303324A9937652 /* Info.plist */,
+				5E2A13F6C611C55BED8855C7 /* LockView.swift */,
 				5A5B51CB43011491B91D8699 /* Models.swift */,
 				5CFC7777A5CB3B8B0282E8A1 /* MyView.swift */,
 				B894147E097CAE8B3154FBFA /* OnboardingView.swift */,
@@ -351,6 +354,7 @@
 				BFEC5730E68CC504961F766B /* HomeView.swift in Sources */,
 				38A9823AA1BAC06F6C334F3A /* IncidentActivity.swift in Sources */,
 				51EB98E3A7FD7D48E3302E76 /* IncidentAttributes.swift in Sources */,
+				B81C13802D2B6B4BAA18B074 /* LockView.swift in Sources */,
 				A3045151D1C6650934D11EC0 /* Models.swift in Sources */,
 				3F97966C77D407B1682941F0 /* MyView.swift in Sources */,
 				8A4E204E72970AC81D846D06 /* OnboardingView.swift in Sources */,
@@ -431,7 +435,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -498,7 +502,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 3;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_NS_ASSERTIONS = NO;
