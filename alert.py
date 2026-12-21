@@ -153,13 +153,27 @@ def fcm_send(rec, update):
         creds.refresh(google.auth.transport.requests.Request())
         _fcm.update(token=creds.token, project=info["project_id"])
     price = won(rec["price"]) if won(rec["price"]) != "-" else won(rec["budget"])
-    title = f"🔁 공고 {rec['kind']}" if update else ("🆕 새 IT 입찰공고" if rec["kind"] == "등록공고" else f"🆕 새 IT 입찰공고 ({rec['kind']})")
-    body = f"{rec['title']}\n{rec['org']} · {price} · 마감 {rec['close'][5:16]}"
+    # 잠금화면에서 한눈에: 제목 = 공고명, 부제 = 마감 · 금액, 본문 = 기관 · 지역
+    try:
+        c = datetime.strptime(rec["close"][:16], "%Y-%m-%d %H:%M")
+        close = f"{c.month}/{c.day}({'월화수목금토일'[c.weekday()]}) {c:%H:%M} 마감"
+    except ValueError:
+        close = "마감 미정"
+    head = "정정" if update else ("새 입찰" if rec["kind"] == "등록공고" else rec["kind"])
+    title = rec["title"]
+    subtitle = f"{head} · {close} · {price}"
+    body = f"{rec['org']} · {', '.join(rec.get('regions') or []) or '지역 미정'}"
     payload = {"message": {
         "topic": os.environ.get("FCM_TOPIC", "g2b-bids"),
-        "notification": {"title": title, "body": body},
-        "data": {"url": rec["url"], "no": rec["no"]},
-        "apns": {"payload": {"aps": {"sound": "default", "thread-id": "g2b"}}},
+        "notification": {"title": title, "body": f"{subtitle}\n{body}"},
+        "data": {"url": rec["url"], "no": rec["no"], "id": rec["no"], "kind": "bid"},
+        "apns": {"payload": {"aps": {
+            "alert": {"title": title, "subtitle": subtitle, "body": body},
+            "sound": "default",
+            "thread-id": "hinow-bid",
+            "category": "HINOW_ALERT",
+            "mutable-content": 1,
+        }}},
     }}
     req = urllib.request.Request(
         f"https://fcm.googleapis.com/v1/projects/{_fcm['project']}/messages:send",

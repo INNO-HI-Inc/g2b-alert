@@ -6,8 +6,8 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
     SWIFT_VERSION: "5.0"
     # 애플 개발자 계정의 Team ID (developer.apple.com → Membership)로 바꿔 주세요
     DEVELOPMENT_TEAM: ""
@@ -17,25 +17,36 @@ packages:
     url: https://github.com/firebase/firebase-ios-sdk
     from: "11.0.0"
 targets:
+  # 앱 이름은 하이나우. 타깃·번들 ID는 Firebase 설정이 바뀌지 않게 그대로 둔다.
   G2BAlert:
     type: application
     platform: iOS
     sources:
       - path: G2BAlert
+      - path: Shared
     dependencies:
       - package: Firebase
         product: FirebaseMessaging
+      - target: HiNowWidgets
+      - target: HiNowNotify
     entitlements:
       path: G2BAlert/G2BAlert.entitlements
       properties:
         aps-environment: development
+        com.apple.developer.usernotifications.time-sensitive: true
     info:
       path: G2BAlert/Info.plist
       properties:
-        CFBundleDisplayName: 입찰알리미
-        UILaunchScreen: {}
+        CFBundleDisplayName: 하이나우
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [remote-notification]
+        UIUserInterfaceStyle: Dark
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.innohi.hinow
+            CFBundleURLSchemes: [hinow]
         FirebaseAppDelegateProxyEnabled: false
         ITSAppUsesNonExemptEncryption: false
     settings:
@@ -43,4 +54,42 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.innohi.g2balert
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+
+  # 잠금화면 · 다이내믹 아일랜드 장애 카드 (Live Activity)
+  HiNowWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HiNowWidgets
+      - path: Shared
+    info:
+      path: HiNowWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: 하이나우
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.innohi.g2balert.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+
+  # 푸시에 3D 아이콘 썸네일 붙이기
+  HiNowNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: HiNowNotify
+    info:
+      path: HiNowNotify/Info.plist
+      properties:
+        CFBundleDisplayName: 하이나우 알림
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.innohi.g2balert.notify
+        TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: NO

@@ -1,0 +1,196 @@
+import Foundation
+import Observation
+import UIKit
+
+/// 알림 피드 + 처리 상태. 상태는 아직 이 기기에만 저장된다(팀 공유 서버는 다음 단계).
+@Observable
+@MainActor
+final class Store {
+    static let shared = Store()
+
+    static let bidsURL = URL(string: "https://khwee2000.github.io/g2b-alert/bids.json")!
+    static let alertsURL = URL(string: "https://khwee2000.github.io/g2b-alert/alerts.json")!
+    private static let bidsCache = URL.cachesDirectory.appending(path: "bids.json")
+    private static let alertsCache = URL.cachesDirectory.appending(path: "alerts.json")
+    private static let recordsKey = "statusRecords"
+
+    var bids: [Bid] = []
+    var feed: [FeedAlert] = []
+    var loading = false
+    var error: String?
+    var records: [String: StatusRecord] = [:] {
+        didSet { if let d = try? JSONEncoder().encode(records) { UserDefaults.standard.set(d, forKey: Self.recordsKey) } }
+    }
+
+    init() {
+        if let d = try? Data(contentsOf: Self.bidsCache), let v = try? JSONDecoder().decode([Bid].self, from: d) { bids = v }
+        if let d = try? Data(contentsOf: Self.alertsCache), let v = try? JSONDecoder().decode([FeedAlert].self, from: d) { feed = v }
+        if let d = UserDefaults.standard.data(forKey: Self.recordsKey),
+           let v = try? JSONDecoder().decode([String: StatusRecord].self, from: d) { records = v }
+    }
+
+    // MARK: 불러오기
+
+    func load() async {
+        loading = true
+        defer { loading = false }
+        async let b = fetch(Self.bidsURL, cache: Self.bidsCache, as: [Bid].self)
+        async let a = fetch(Self.alertsURL, cache: Self.alertsCache, as: [FeedAlert].self)
+        let (bids, feed) = await (b, a)
+        if let bids { self.bids = bids }
+        if let feed { self.feed = feed }
+        error = bids == nil ? "알림을 불러오지 못했어요. 아래로 당겨 다시 시도해 주세요." : nil
+    }
+
+    private nonisolated func fetch<T: Decodable>(_ url: URL, cache: URL, as: T.Type) async -> T? {
+        var req = URLRequest(url: url)
+        req.cachePolicy = .reloadIgnoringLocalCacheData
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+              (resp as? HTTPURLResponse)?.statusCode == 200,
+              let v = try? JSONDecoder().decode(T.self, from: data) else { return nil }
+        try? data.write(to: cache)
+        return v
+    }
+
+    // MARK: 화면용 목록
+
+    /// 마감 안 된 입찰 + 피드 알림
+    var items: [HNItem] {
+        let b = bids.filter { !$0.isClosed }.map(HNItem.init(bid:))
+        let f = feed.map(HNItem.init(feed:))
+        return (f + b).sorted(by: order)
+    }
+
+    func item(_ id: String) -> HNItem? {
+        if let f = feed.first(where: { $0.id == id }) { return HNItem(feed: f) }
+        if let b = bids.first(where: { $0.no == id }) { return HNItem(bid: b) }
+        return nil
+    }
+
+    /// 급한 대기 → 대기 → 진행 중 → 완료, 같은 단계는 최근 순
+    private func order(_ a: HNItem, _ b: HNItem) -> Bool {
+        func rank(_ i: HNItem) -> Int {
+            switch status(i) {
+            case .waiting: i.urgent ? 0 : 1
+            case .doing: 2
+            case .done: 3
+            }
+        }
+        let (ra, rb) = (rank(a), rank(b))
+        if ra != rb { return ra < rb }
+        if a.urgent, b.urgent, let ca = a.close, let cb = b.close { return ca < cb }
+        return a.posted > b.posted
+    }
+
+    func status(_ i: HNItem) -> ItemStatus { records[i.id]?.status ?? .waiting }
+    func owner(_ i: HNItem) -> String? { records[i.id].flatMap { $0.owner.isEmpty ? nil : $0.owner } }
+
+    func waiting(_ kind: AlertKind? = nil) -> [HNItem] {
+        items.filter { status($0) == .waiting && (kind == nil || $0.kind == kind) }
+    }
+    var urgentWaiting: [HNItem] { waiting().filter(\.urgent) }
+
+    var doneToday: [HNItem] {
+        let ids = records.filter { $0.value.status == .done && $0.value.doneAt.map(Fmt.calendar.isDateInToday) == true }.keys
+        return ids.compactMap(item).sorted { (records[$0.id]?.doneAt ?? .distantPast) > (records[$1.id]?.doneAt ?? .distantPast) }
+    }
+
+    /// 이번 주 내가 맡은 수, 해결 수, 평균 응답(게시→맡기)
+    func weekStats(me: String) -> (taken: Int, done: Int, avg: String) {
+        guard let week = Fmt.calendar.dateInterval(of: .weekOfYear, for: .now) else { return (0, 0, "-") }
+        let mine = records.filter { $0.value.owner == me && ($0.value.takenAt.map(week.contains) ?? false) }
+        let done = mine.filter { $0.value.status == .done }.count
+        let waits = mine.compactMap { kv -> TimeInterval? in
+            guard let t = kv.value.takenAt, let i = item(kv.key) else { return nil }
+            return t.timeIntervalSince(i.posted)
+        }.filter { $0 >= 0 && $0 < 86_400 * 3 }
+        let avg = waits.isEmpty ? "-" : Self.duration(waits.reduce(0, +) / Double(waits.count))
+        return (mine.count, done, avg)
+    }
+
+    static func duration(_ s: TimeInterval) -> String {
+        let m = Int(s / 60)
+        if m < 60 { return "\(max(m, 1))분" }
+        if m < 60 * 24 { return "\(m / 60)시간" }
+        return "\(m / 1440)일"
+    }
+
+    // MARK: 처리
+
+    func take(_ id: String, me: String) {
+        var r = records[id] ?? StatusRecord(status: .waiting, owner: "")
+        r.status = .doing
+        r.owner = me
+        r.takenAt = .now
+        records[id] = r
+        if let i = item(id) { IncidentActivity.start(i, owner: me) }
+    }
+
+    func resolve(_ id: String) {
+        var r = records[id] ?? StatusRecord(status: .waiting, owner: "")
+        r.status = .done
+        r.doneAt = .now
+        records[id] = r
+        IncidentActivity.end(id)
+    }
+
+    func reopen(_ id: String) {
+        records[id] = nil
+        IncidentActivity.end(id)
+    }
+
+    /// 처리 기록을 타임라인에 붙인다
+    func timeline(_ i: HNItem) -> [TimelineEvent] {
+        var ev = i.events
+        if let r = records[i.id] {
+            if let t = r.takenAt { ev.append(TimelineEvent(time: Fmt.hm(t), text: "\(r.owner)님이 맡았어요")) }
+            if let t = r.doneAt { ev.append(TimelineEvent(time: Fmt.hm(t), text: i.kind == .bid ? "검토 완료" : "해결됐어요")) }
+        }
+        return ev
+    }
+
+    // MARK: 일정
+
+    func deadlines(on day: Date) -> [HNItem] {
+        items.filter { $0.close.map { Fmt.calendar.isDate($0, inSameDayAs: day) } ?? false }
+            .sorted { ($0.close ?? .distantFuture) < ($1.close ?? .distantFuture) }
+    }
+
+    var nextDeadline: HNItem? {
+        items.filter { ($0.close ?? .distantPast) > .now && status($0) != .done }
+            .min { ($0.close ?? .distantFuture) < ($1.close ?? .distantFuture) }
+    }
+}
+
+/// 이름과 프로필 사진
+@Observable
+@MainActor
+final class Profile {
+    static let shared = Profile()
+    private static let photoURL = URL.documentsDirectory.appending(path: "profile.jpg")
+
+    var name: String = UserDefaults.standard.string(forKey: "profileName") ?? "" {
+        didSet { UserDefaults.standard.set(name, forKey: "profileName") }
+    }
+    /// a, c, d, b(캐릭터) · blue, red(이니셜) · photo
+    var avatar: String = UserDefaults.standard.string(forKey: "profileAvatar") ?? "a" {
+        didSet { UserDefaults.standard.set(avatar, forKey: "profileAvatar") }
+    }
+    var photo: UIImage? = UIImage(contentsOfFile: Profile.photoURL.path())
+
+    var displayName: String { name.trimmingCharacters(in: .whitespaces).isEmpty ? "나" : name.trimmingCharacters(in: .whitespaces) }
+    var initials: String { String(displayName.suffix(2)) }
+
+    func setPhoto(_ data: Data) {
+        guard let img = UIImage(data: data) else { return }
+        let side: CGFloat = 512
+        let scale = side / min(img.size.width, img.size.height)
+        let size = CGSize(width: img.size.width * scale, height: img.size.height * scale)
+        let out = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            img.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
+        try? out.jpegData(compressionQuality: 0.85)?.write(to: Self.photoURL)
+        photo = out
+        avatar = "photo"
+    }
+}

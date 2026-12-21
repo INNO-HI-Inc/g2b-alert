@@ -1,16 +1,17 @@
 import SwiftUI
 
 @main
-struct G2BAlertApp: App {
+struct HiNowApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var store = BidStore()
     @StateObject private var push = Push.shared
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .environment(store)
+            RootView()
+                .environment(Store.shared)
+                .environment(Profile.shared)
                 .environmentObject(push)
+                .preferredColorScheme(.dark)
         }
     }
 }

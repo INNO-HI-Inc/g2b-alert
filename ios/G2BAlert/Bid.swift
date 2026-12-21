@@ -51,16 +51,18 @@ struct Bid: Codable, Identifiable, Hashable {
     var isClosed: Bool { closeDate.map { $0 < .now } ?? false }
     var isNew: Bool { postedDate.map { Date.now.timeIntervalSince($0) < 86_400 } ?? false }
 
-    /// D-day 표시와 강조 여부
-    var dday: (text: String, urgent: Bool) {
-        guard let d = closeDate else { return ("-", false) }
-        let secs = d.timeIntervalSinceNow
-        if secs < 0 { return ("마감", false) }
-        let days = Int(secs / 86_400)
-        if days == 0 { return ("오늘 " + String(close.dropFirst(11).prefix(5)), true) }
-        return ("D-\(days)", days <= 3)
+    /// D-day 표시. 날짜는 달력 기준(서울)으로 센다: 오늘 23:59 마감이든 00:10 마감이든 "오늘".
+    var dday: (text: String, urgent: Bool, today: Bool) {
+        guard let d = closeDate else { return ("-", false, false) }
+        if d < .now { return ("마감", false, false) }
+        let cal = Fmt.calendar
+        let days = cal.dateComponents([.day], from: cal.startOfDay(for: .now), to: cal.startOfDay(for: d)).day ?? 0
+        if days == 0 { return ("오늘 \(Fmt.hm(d)) 마감", true, true) }
+        if days == 1 { return ("내일 \(Fmt.hm(d)) 마감", true, false) }
+        return ("D-\(days)", days <= 3, false)
     }
 
+    var closeShort: String { closeDate.map { Fmt.md($0) + " " + Fmt.hm($0) } ?? "-" }
     var shortClose: String { String(close.prefix(16)) }
     var shortPosted: String { String(posted.prefix(16)) }
 }

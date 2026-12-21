@@ -29,11 +29,34 @@ DRY_RUN=1 python3 alert.py   # 보내지 않고 화면에 출력만
 
 참고: 공공데이터포털 개발계정은 기능별 하루 1,000회 호출 제한이 있습니다. 30분 간격이면 하루 약 100~300회를 씁니다. 활용기간은 2028-12-21까지입니다.
 
-## iOS 앱 (`ios/`)
+## iOS 앱 하이나우 (`ios/`)
 
-SwiftUI 앱. 공고 목록은 GitHub Pages의 `bids.json`을 읽고, 새 공고 알림은 Firebase Cloud Messaging 토픽(`g2b-bids`)으로 받습니다. 기기 토큰을 저장하는 서버는 필요 없습니다.
+팀 알림 앱 **하이나우**(SwiftUI). 입찰 공고는 GitHub Pages의 `bids.json`, 대시보드 장애 · 사내 공지 · 홈페이지 문의는 `alerts.json`을 읽습니다. 푸시는 종류별 Firebase Cloud Messaging 토픽으로 받아서 기기 토큰을 모으는 서버가 필요 없습니다.
 
-1. `ios/project.yml`의 `DEVELOPMENT_TEAM`에 Team ID 입력
+| 종류 | 토픽 | 피드 |
+|---|---|---|
+| 입찰 | `g2b-bids` | `docs/bids.json` (alert.py가 갱신) |
+| 대시보드 장애 | `hinow-dash` | `docs/alerts.json` |
+| 사내 공지 | `hinow-notice` | `docs/alerts.json` |
+| 홈페이지 문의 | `hinow-web` | `docs/alerts.json` |
+
+화면: 온보딩(이름 · 프로필 사진 · 받을 알림 · 알림 허용) → 나우 / 일정 / 검색 / MY. 대시보드 장애를 "내가 볼게요"로 맡으면 잠금화면과 다이내믹 아일랜드에 장애 카드(Live Activity)가 뜨고, 푸시에는 알림 서비스 확장이 3D 아이콘 썸네일을 붙입니다.
+
+`alerts.json` 한 건의 모양:
+
+```json
+{"id": "dash-20261222-1302", "kind": "dash", "level": "urgent",
+ "title": "반디온 센서 신호 없음", "body": "서울 3구역 · 센서 12/48",
+ "source": "반디온", "posted": "2026-12-22 13:02",
+ "metrics": [{"label": "센서", "value": "12/48"}],
+ "events": [{"time": "13:02", "text": "센서 신호 끊김 감지"}]}
+```
+
+`kind`는 `dash` · `notice` · `web`, `level`이 `urgent`면 빨간 긴급으로 보입니다. 이 종류의 푸시를 보낼 때는 `apns.payload.aps`에 `"category": "HINOW_ALERT"`, `"mutable-content": 1`, `data`에 `id` · `kind` · `level`을 넣어 주세요. 긴급 장애는 `"interruption-level": "time-sensitive"`로 보내면 집중 모드 중에도 울립니다.
+
+처리 상태("내가 볼게요" · "해결됐어요")는 아직 각자 기기에만 저장됩니다. 팀원끼리 공유하려면 상태 저장 서버가 있어야 합니다.
+
+1. `ios/project.yml`의 `DEVELOPMENT_TEAM`에 Team ID 입력. 앱 ID에 Push Notifications · Time Sensitive Notifications 기능이 켜집니다(자동 서명). 확장 번들 ID: `com.innohi.g2balert.widgets`, `com.innohi.g2balert.notify`
 2. Firebase 콘솔에서 받은 `GoogleService-Info.plist`를 `ios/G2BAlert/`에 넣기 (공개 저장소라 커밋하지 않음)
 3. `cd ios && xcodegen generate` → `G2BAlert.xcodeproj` 열기 → 실행 / Archive → TestFlight
 4. 저장소 Secret `FCM_SERVICE_ACCOUNT`에 Firebase 서비스 계정 키 JSON 등록

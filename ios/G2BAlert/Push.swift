@@ -3,19 +3,19 @@ import UserNotifications
 import FirebaseCore
 import FirebaseMessaging
 
-/// 푸시 알림: FCM 토픽 하나(g2b-bids)를 구독하는 방식이라 별도 서버가 필요 없다.
+/// 푸시 알림: 종류별 FCM 토픽을 구독하는 방식이라 기기 토큰을 모으는 서버가 필요 없다.
 @MainActor
 final class Push: NSObject, ObservableObject {
     static let shared = Push()
-    static let topic = "g2b-bids"
-    private static let enabledKey = "pushEnabled"
+    static let category = "HINOW_ALERT"
+    private static let offKey = "pushOffKinds"
 
     /// Firebase 설정 파일(GoogleService-Info.plist)이 앱에 들어 있는지
     let configured: Bool
     @Published var authorized = false
-    @Published var enabled: Bool = UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
-    /// 알림을 눌러 열어야 할 공고 링크
-    @Published var pendingURL: URL?
+    @Published var off: Set<String> = Set(UserDefaults.standard.stringArray(forKey: offKey) ?? [])
+    /// 알림을 눌러 열어야 할 알림 id
+    @Published var pendingID: String?
 
     override init() {
         configured = Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
@@ -23,64 +23,96 @@ final class Push: NSObject, ObservableObject {
     }
 
     func start() {
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        // 잠금화면에서 길게 눌렀을 때 나오는 버튼
+        let take = UNNotificationAction(identifier: "TAKE", title: "내가 볼게요", options: [], icon: .init(systemImageName: "hand.raised"))
+        let open = UNNotificationAction(identifier: "OPEN", title: "자세히 보기", options: [.foreground], icon: .init(systemImageName: "arrow.up.forward"))
+        let snooze = UNNotificationAction(identifier: "SNOOZE", title: "30분 뒤 다시 알림", options: [], icon: .init(systemImageName: "clock"))
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.category, actions: [take, open, snooze], intentIdentifiers: [],
+                                   hiddenPreviewsBodyPlaceholder: "새 알림", options: [.customDismissAction]),
+        ])
         guard configured else { return }
         FirebaseApp.configure()
         Messaging.messaging().delegate = self
-        Task { await requestPermission() }
+        Task { await refreshAuthorization() }
     }
 
-    func requestPermission() async {
+    @discardableResult
+    func requestPermission() async -> Bool {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         authorized = granted
         if granted { UIApplication.shared.registerForRemoteNotifications() }
+        return granted
     }
 
     func refreshAuthorization() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        authorized = settings.authorizationStatus == .authorized
+        let s = await UNUserNotificationCenter.current().notificationSettings()
+        authorized = s.authorizationStatus == .authorized || s.authorizationStatus == .provisional
+        if authorized { UIApplication.shared.registerForRemoteNotifications() }
     }
 
-    func setEnabled(_ on: Bool) {
-        enabled = on
-        UserDefaults.standard.set(on, forKey: Self.enabledKey)
-        syncTopic()
+    func isOn(_ kind: AlertKind) -> Bool { !off.contains(kind.rawValue) }
+
+    func set(_ kind: AlertKind, on: Bool) {
+        if on { off.remove(kind.rawValue) } else { off.insert(kind.rawValue) }
+        UserDefaults.standard.set(Array(off), forKey: Self.offKey)
+        syncTopics()
     }
 
-    func syncTopic() {
+    func syncTopics() {
         guard configured, Messaging.messaging().apnsToken != nil else { return }
-        if enabled {
-            Messaging.messaging().subscribe(toTopic: Self.topic)
-        } else {
-            Messaging.messaging().unsubscribe(fromTopic: Self.topic)
+        for k in AlertKind.allCases {
+            if isOn(k) { Messaging.messaging().subscribe(toTopic: k.topic) } else { Messaging.messaging().unsubscribe(fromTopic: k.topic) }
         }
     }
 
     func didRegister(deviceToken: Data) {
         guard configured else { return }
         Messaging.messaging().apnsToken = deviceToken
-        syncTopic()
+        syncTopics()
+    }
+
+    /// 같은 알림을 30분 뒤에 이 기기에서 한 번 더 띄운다
+    nonisolated static func snooze(_ content: UNNotificationContent) {
+        let c = (content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
+        c.subtitle = "다시 알림 · " + content.subtitle
+        let req = UNNotificationRequest(identifier: UUID().uuidString, content: c,
+                                        trigger: UNTimeIntervalNotificationTrigger(timeInterval: 30 * 60, repeats: false))
+        UNUserNotificationCenter.current().add(req)
     }
 }
 
 extension Push: MessagingDelegate {
     nonisolated func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
-        Task { @MainActor in self.syncTopic() }
+        Task { @MainActor in self.syncTopics() }
     }
 }
 
 extension Push: UNUserNotificationCenterDelegate {
     // 앱을 보고 있을 때도 배너 표시
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound, .list]
+        await Store.shared.load()
+        return [.banner, .sound, .list]
     }
 
-    // 알림을 누르면 해당 공고 열기
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let info = response.notification.request.content.userInfo
-        if let s = info["url"] as? String, let url = URL(string: s) {
-            await MainActor.run { self.pendingURL = url }
+        let content = response.notification.request.content
+        let info = content.userInfo
+        let id = (info["id"] as? String) ?? (info["no"] as? String)
+        switch response.actionIdentifier {
+        case "TAKE":
+            guard let id else { return }
+            await MainActor.run { Store.shared.take(id, me: Profile.shared.displayName) }
+        case "SNOOZE":
+            Push.snooze(content)
+        case UNNotificationDismissActionIdentifier:
+            break
+        default:
+            guard let id else { return }
+            await MainActor.run { self.pendingID = id }
         }
     }
 }
