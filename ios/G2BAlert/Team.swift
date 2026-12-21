@@ -20,6 +20,10 @@ enum Member: String, CaseIterable, Identifiable {
     var ink: Color { self == .junhak || self == .byungmin ? HN.ink : .white }
 
     static func named(_ s: String?) -> Member? { s.flatMap { Member(rawValue: $0) } }
+
+    /// 이 사람 폰이 받는 FCM 토픽
+    var key: String { "\(self)" }
+    var topic: String { "hinow-to-\(key)" }
 }
 
 /// 담당·처리 상태를 Firestore `assignments` 컬렉션으로 팀 전체와 실시간 공유한다.
@@ -62,6 +66,21 @@ final class TeamSync {
         }
     }
 
+    /// 팀원에게 "이 공고 봐 주세요" 알림. pings 문서를 만들면 Cloud Function이 푸시를 보낸다.
+    func ping(to m: Member, item: HNItem, from: String) {
+        guard Self.configured else { return }
+        db.collection("pings").addDocument(data: [
+            "to": m.key,
+            "toName": m.name,
+            "from": from,
+            "itemId": item.id,
+            "kind": item.kind.rawValue,
+            "title": item.title,
+            "tag": item.tag,
+            "createdAt": FieldValue.serverTimestamp(),
+        ])
+    }
+
     func write(_ id: String, _ r: StatusRecord?) {
         guard Self.configured else { return }
         let ref = db.collection("assignments").document(id)
@@ -74,7 +93,7 @@ final class TeamSync {
     }
 }
 
-/// 담당자 칩 4개. 누르면 그 사람이 맡는다.
+/// 팀원 칩 4개 (알림 보내기 · 내 이름 고르기)
 struct AssigneePicker: View {
     let selected: Member?
     let pick: (Member) -> Void

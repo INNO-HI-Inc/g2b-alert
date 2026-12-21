@@ -5,3 +5,4 @@ ios/G2BAlert/GoogleService-Info.plist
 xcuserdata/
 *.xcuserstate
 build/
+functions/node_modules/

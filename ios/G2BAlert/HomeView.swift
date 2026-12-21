@@ -84,10 +84,10 @@ struct HomeView: View {
                 if let top {
                     Menu {
                         ForEach(Member.allCases) { m in
-                            Button(m.name) { store.take(top.id, me: m.name) }
+                            Button("\(m.name)에게 보내기") { TeamSync.shared.ping(to: m, item: top, from: profile.displayName) }
                         }
                     } label: {
-                        Text("담당자 정하기")
+                        Text("알림 보내기")
                     }
                     .buttonStyle(PrimaryButtonStyle())
                     NavigationLink("자세히", value: top.id).buttonStyle(GlassButtonStyle())
@@ -233,14 +233,10 @@ struct AlertRow: View {
                     .foregroundStyle(status == .done ? HN.sub : .white)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                if let owner {
-                    OwnerTag(name: owner, done: status == .done)
-                } else {
-                    Text(item.meta)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(Color(hex: 0xC9D0D9))
-                        .lineLimit(1)
-                }
+                Text(item.meta)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Color(hex: 0xC9D0D9))
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             StatusPill(status: status)

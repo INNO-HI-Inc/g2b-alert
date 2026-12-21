@@ -67,6 +67,11 @@ final class Push: NSObject, ObservableObject {
         for k in AlertKind.allCases {
             if isOn(k), AlertKind.visible.contains(k) { Messaging.messaging().subscribe(toTopic: k.topic) } else { Messaging.messaging().unsubscribe(fromTopic: k.topic) }
         }
+        // 팀원이 나에게 보낸 알림
+        let me = Member.named(UserDefaults.standard.string(forKey: "profileName"))
+        for m in Member.allCases {
+            if m == me { Messaging.messaging().subscribe(toTopic: m.topic) } else { Messaging.messaging().unsubscribe(fromTopic: m.topic) }
+        }
     }
 
     func didRegister(deviceToken: Data) {

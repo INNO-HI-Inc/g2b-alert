@@ -96,14 +96,16 @@ struct HNItem: Identifiable, Hashable {
         kind = .bid
         let d = b.dday
         urgent = false  // 입찰은 권유 알림이라 긴급으로 치지 않는다 (긴급은 대시보드 장애 등만)
-        tag = "입찰 · " + d.text + (b.kind != "등록공고" && !b.kind.isEmpty ? " · \(b.kind)" : "")
+        tag = b.isKmong ? "\(b.kind) · \(d.text)" : "입찰 · " + d.text + (b.kind != "등록공고" && !b.kind.isEmpty ? " · \(b.kind)" : "")
         title = b.title
         meta = "\(b.org) · \(b.amountText)"
         source = b.org
         posted = b.postedDate ?? .distantPast
         close = b.closeDate
         url = URL(string: b.url)
-        metrics = [Metric(label: "금액", value: b.amountText), Metric(label: "마감", value: b.closeShort)]
+        metrics = b.isKmong
+            ? [Metric(label: "예산", value: b.amountText), Metric(label: "모집 마감", value: b.closeShort), Metric(label: "조건", value: b.method)]
+            : [Metric(label: "금액", value: b.amountText), Metric(label: "마감", value: b.closeShort)]
         var ev = [TimelineEvent(time: Fmt.hm(b.postedDate), text: "공고 게시 · \(b.ntceOrg)")]
         if let c = b.closeDate { ev.append(TimelineEvent(time: Fmt.md(c), text: "입찰 마감 \(Fmt.hm(c))")) }
         if let o = Bid.date(b.open) { ev.append(TimelineEvent(time: Fmt.md(o), text: "개찰 \(Fmt.hm(o))")) }

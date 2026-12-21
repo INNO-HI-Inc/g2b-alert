@@ -86,7 +86,7 @@ struct OnboardingView: View {
         @Bindable var profile = profile
         return VStack(alignment: .leading, spacing: 0) {
             Text("누구세요?").font(.system(size: 26, weight: .heavy)).lineSpacing(4)
-            Text("내 색이 담당자 표시에 쓰여요").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 24)
+            Text("팀원이 보낸 알림을 받을 때 써요").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 24)
             AssigneePicker(selected: Member.named(profile.name)) { profile.name = $0.name }
                 .padding(.top, 12)
             Text("프로필").font(.system(size: 14, weight: .semibold)).foregroundStyle(HN.sub).padding(.top, 26)

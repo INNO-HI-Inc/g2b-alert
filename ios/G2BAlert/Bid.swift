@@ -20,6 +20,7 @@ struct Bid: Codable, Identifiable, Hashable {
     let url: String
 
     var id: String { no }
+    var isKmong: Bool { no.hasPrefix("KM") }
 
     private static let parser: DateFormatter = {
         let f = DateFormatter()

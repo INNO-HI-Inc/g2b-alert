@@ -23,5 +23,12 @@
   "exclude_keywords": ["연수", "부트캠프", "교육생", "교육 프로그램", "현장교육", "위탁 수업", "행사", "폐기물", "청소", "경비", "승강기"],
   "exclude_large_classes": ["시설물관리 및 청소서비스", "임대*위탁 및 수리서비스"],
 
-  "keep_days": 60
+  "keep_days": 60,
+
+  "kmong": {
+    "enabled": true,
+    "cat1": [6, 11],
+    "skip_resident": true,
+    "pages": 5
+  }
 }

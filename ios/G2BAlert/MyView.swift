@@ -159,7 +159,7 @@ struct MyView: View {
                 }
 
                 Card {
-                    LabeledContent("입찰 출처", value: "조달청 나라장터")
+                    LabeledContent("입찰 출처", value: "조달청 나라장터 · 크몽")
                         .padding(.vertical, 12)
                     Divider().overlay(HN.line)
                     LabeledContent("버전", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-")

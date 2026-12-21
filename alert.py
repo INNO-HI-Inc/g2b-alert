@@ -127,6 +127,60 @@ def to_record(bid, regions):
     }
 
 
+KMONG_API = "https://kmong.com/api/custom-project/v1/requests"
+
+
+def fetch_kmong(now):
+    """크몽 엔터프라이즈 의뢰 최신 목록 (공개 API). 설정한 카테고리만, 상주는 기본 제외."""
+    kc = CFG.get("kmong") or {}
+    if not kc.get("enabled"):
+        return []
+    out = []
+    for page in range(1, int(kc.get("pages", 5)) + 1):
+        req = urllib.request.Request(f"{KMONG_API}?page={page}", headers={"User-Agent": "Mozilla/5.0 (g2b-alert)"})
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                data = json.load(r)
+        except Exception as e:
+            print(f"  크몽 조회 실패(page {page}): {e}", file=sys.stderr)
+            break
+        for q in data.get("requests", []):
+            cat = q.get("category") or {}
+            if cat.get("cat1") not in kc.get("cat1", [6]):
+                continue
+            if kc.get("skip_resident", True) and q.get("project_type") == "RESIDENT":
+                continue
+            if q.get("status") != "APPROVAL":
+                continue
+            out.append(q)
+        time.sleep(0.5)
+    return out
+
+
+def kmong_record(q, now, prev=None):
+    days_left = int(q.get("deadline") or 0)
+    close = (now + timedelta(days=days_left)).strftime("%Y-%m-%d 23:59")
+    kind = "상주" if q.get("project_type") == "RESIDENT" else "외주"
+    return {
+        "no": f"KM{q['id']}",
+        "ord": "000",
+        "kind": f"크몽 {kind}",
+        "title": (q.get("title") or "").strip(),
+        "org": "크몽 · " + ((q.get("category") or {}).get("cat2_name") or ""),
+        "ntceOrg": "크몽",
+        "price": str(q.get("amount") or ""),
+        "budget": "",
+        "method": f"작업기간 {q.get('days')}일 · 지원 {q.get('proposal_count', 0)}명",
+        "award": "",
+        "cls": q.get("breadcrumb", ""),
+        "posted": prev["posted"] if prev else now.strftime("%Y-%m-%d %H:%M"),
+        "close": close,
+        "open": "",
+        "regions": ["온라인"],
+        "url": f"https://kmong.com/enterprise/requests/{q['id']}",
+    }
+
+
 def message(r, update=False):
     head = f"🔁 [{r['kind']}]" if update else ("🆕" if r["kind"] == "등록공고" else f"🆕 [{r['kind']}]")
     price = won(r["price"]) if won(r["price"]) != "-" else won(r["budget"])
@@ -259,6 +313,22 @@ def main():
         if not first_run:
             send(rec); new_cnt += 1
 
+    # 크몽 엔터프라이즈 의뢰
+    km_first = not any(k.startswith("KM") for k in seen)
+    km_new = 0
+    km = fetch_kmong(now)
+    for q in km:
+        no = f"KM{q['id']}"
+        rec = kmong_record(q, now, by_no.get(no))
+        by_no[no] = rec  # 지원자 수·남은 기간은 매번 갱신
+        if no in seen:
+            continue
+        seen[no] = "000"
+        if not (first_run or km_first):
+            send(rec); km_new += 1
+    if km:
+        print(f"크몽 의뢰 {len(km)}건 확인, 신규 {km_new}건 알림" + (" (첫 실행: 기록만)" if km_first else ""))
+
     if first_run:
         print(f"첫 실행: 기존 공고 {len(by_no)}건은 알림 없이 기록만 했습니다.")
     print(f"신규 {new_cnt}건, 변경/취소 {upd_cnt}건 알림")
@@ -268,7 +338,8 @@ def main():
     cutoff = (now - timedelta(days=CFG["keep_days"])).strftime("%Y-%m-%d")
     keep = sorted((r for r in by_no.values() if r["posted"][:10] >= cutoff), key=lambda r: r["posted"], reverse=True)
     keep_nos = {r["no"] for r in keep}
-    seen = {k: v for k, v in seen.items() if k in keep_nos or k in {b["bidNtceNo"] for b in cands}}
+    live = {b["bidNtceNo"] for b in cands} | {f"KM{q['id']}" for q in km}
+    seen = {k: v for k, v in seen.items() if k in keep_nos or k in live}
     SEEN_PATH.parent.mkdir(exist_ok=True)
     SEEN_PATH.write_text(json.dumps(seen, ensure_ascii=False, indent=0))
     BIDS_PATH.write_text(json.dumps(keep, ensure_ascii=False, indent=1), encoding="utf-8")

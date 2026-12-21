@@ -6,6 +6,7 @@ struct DetailView: View {
     @Environment(Profile.self) private var profile
     @Environment(\.dismiss) private var dismiss
     @State private var safari: URL?
+    @State private var sentTo: Member?
 
     var body: some View {
         if let item = store.item(id) {
@@ -19,7 +20,6 @@ struct DetailView: View {
     private func content(_ item: HNItem) -> some View {
         let status = store.status(item)
         let red = item.urgent && status != .done || (item.kind == .dash && status == .waiting)
-        let owner = store.owner(item)
         return ScrollView {
             VStack(spacing: 0) {
                 // 상태 영역
@@ -48,7 +48,6 @@ struct DetailView: View {
                 // 숫자 카드
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     ForEach(item.metrics.prefix(3), id: \.self) { m in StatTile(label: m.label, value: m.value) }
-                    StatTile(label: "담당", value: owner ?? "없음", color: Member.named(owner)?.color ?? HN.sub)
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 24)
@@ -65,14 +64,22 @@ struct DetailView: View {
                     .padding(.top, 10)
                 }
 
-                // 담당자 정하기
+                // 알림 보내기
                 if status != .done, store.verdict(item) != .pass {
                     Card(padding: EdgeInsets(top: 16, leading: 14, bottom: 16, trailing: 14)) {
-                        Text(owner == nil ? "담당자 정하기" : "담당자 바꾸기")
-                            .font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
-                            .padding(.leading, 2).padding(.bottom, 12)
-                        AssigneePicker(selected: Member.named(owner)) { m in
-                            store.take(item.id, me: m.name)
+                        HStack {
+                            Text("알림 보내기").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                            Spacer()
+                            Text(sentTo.map { "\($0.name)님에게 보냈어요" } ?? "누구에게 보낼까요?")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(sentTo?.color ?? HN.sub)
+                                .contentTransition(.opacity)
+                        }
+                        .padding(.horizontal, 2).padding(.bottom, 12)
+                        AssigneePicker(selected: sentTo) { m in
+                            TeamSync.shared.ping(to: m, item: item, from: profile.displayName)
+                            UINotificationFeedbackGenerator().notificationOccurred(.success)
+                            withAnimation { sentTo = m }
                         }
                     }
                     .padding(.horizontal, 16)
@@ -102,7 +109,7 @@ struct DetailView: View {
 
                 if let url = item.url {
                     Button { safari = url } label: {
-                        Label(item.kind == .bid ? "나라장터에서 공고 보기" : "원문 보기", systemImage: "arrow.up.forward.square")
+                        Label(item.kind == .bid ? (item.bid?.isKmong == true ? "크몽에서 의뢰 보기" : "나라장터에서 공고 보기") : "원문 보기", systemImage: "arrow.up.forward.square")
                             .font(.system(size: 15, weight: .bold))
                             .frame(maxWidth: .infinity, minHeight: 50)
                             .foregroundStyle(.white)
@@ -124,11 +131,7 @@ struct DetailView: View {
         .safeAreaInset(edge: .bottom) {
             Group {
                 switch status {
-                case .waiting:
-                    if let me = Member.named(profile.displayName) {
-                        Button("내가 맡을게요") { store.take(item.id, me: me.name) }.buttonStyle(PrimaryButtonStyle())
-                    }
-                case .doing:
+                case .waiting, .doing:
                     Button(item.kind == .bid ? "검토 끝났어요" : "해결됐어요") { store.resolve(item.id) }.buttonStyle(PrimaryButtonStyle())
                 case .done:
                     Button("나우로 돌아가기") { dismiss() }.buttonStyle(PrimaryButtonStyle(filled: false))
