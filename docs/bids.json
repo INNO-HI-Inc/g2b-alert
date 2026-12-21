@@ -1,5 +1,105 @@
 [
  {
+  "no": "KM227695",
+  "ord": "000",
+  "kind": "크몽 외주",
+  "title": "3D메타버스형 온라인 법당 게임개발",
+  "org": "크몽 · 게임",
+  "ntceOrg": "크몽",
+  "price": "5000000",
+  "budget": "",
+  "method": "작업기간 79일 · 지원 22명",
+  "award": "",
+  "cls": "IT·프로그래밍 / 게임",
+  "posted": "2026-12-22 02:38",
+  "close": "2027-01-04 23:59",
+  "open": "",
+  "regions": [
+   "온라인"
+  ],
+  "url": "https://kmong.com/enterprise/requests/227695"
+ },
+ {
+  "no": "KM227674",
+  "ord": "000",
+  "kind": "크몽 외주",
+  "title": "노동조합 성과홍보 웹앱(PWA) 개발",
+  "org": "크몽 · 웹사이트 개발",
+  "ntceOrg": "크몽",
+  "price": "30000000",
+  "budget": "",
+  "method": "작업기간 180일 · 지원 169명",
+  "award": "",
+  "cls": "IT·프로그래밍 / 웹사이트 개발",
+  "posted": "2026-12-22 02:38",
+  "close": "2026-12-23 23:59",
+  "open": "",
+  "regions": [
+   "온라인"
+  ],
+  "url": "https://kmong.com/enterprise/requests/227674"
+ },
+ {
+  "no": "KM227673",
+  "ord": "000",
+  "kind": "크몽 외주",
+  "title": "노동조합 회원·조직관리 웹앱(PWA) 개발",
+  "org": "크몽 · 웹사이트・모바일앱 개발",
+  "ntceOrg": "크몽",
+  "price": "30000000",
+  "budget": "",
+  "method": "작업기간 180일 · 지원 137명",
+  "award": "",
+  "cls": "IT·프로그래밍 / 웹사이트・모바일앱 개발",
+  "posted": "2026-12-22 02:38",
+  "close": "2026-12-23 23:59",
+  "open": "",
+  "regions": [
+   "온라인"
+  ],
+  "url": "https://kmong.com/enterprise/requests/227673"
+ },
+ {
+  "no": "KM227635",
+  "ord": "000",
+  "kind": "크몽 외주",
+  "title": "기업 홈페이지 리뉴얼 및 속도 개선 프로젝트",
+  "org": "크몽 · 웹사이트 개발",
+  "ntceOrg": "크몽",
+  "price": "7500000",
+  "budget": "",
+  "method": "작업기간 44일 · 지원 213명",
+  "award": "",
+  "cls": "IT·프로그래밍 / 웹사이트 개발",
+  "posted": "2026-12-22 02:38",
+  "close": "2026-12-22 23:59",
+  "open": "",
+  "regions": [
+   "온라인"
+  ],
+  "url": "https://kmong.com/enterprise/requests/227635"
+ },
+ {
+  "no": "KM227610",
+  "ord": "000",
+  "kind": "크몽 외주",
+  "title": "가상 테이블 스타일링 AI 도입 및 상세페이지 자동화 제작",
+  "org": "크몽 · AI",
+  "ntceOrg": "크몽",
+  "price": "10000000",
+  "budget": "",
+  "method": "작업기간 89일 · 지원 165명",
+  "award": "",
+  "cls": "IT·프로그래밍 / AI",
+  "posted": "2026-12-22 02:38",
+  "close": "2026-12-22 23:59",
+  "open": "",
+  "regions": [
+   "온라인"
+  ],
+  "url": "https://kmong.com/enterprise/requests/227610"
+ },
+ {
   "no": "R26BK01918235",
   "ord": "000",
   "kind": "재공고",
