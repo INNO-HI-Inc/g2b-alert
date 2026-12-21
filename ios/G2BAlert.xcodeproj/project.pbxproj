@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		00F25C7161E9103D68E838E6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ED06B8F6A395AD4AAD689CD3 /* Assets.xcassets */; };
+		07931BF55AE02761156330A2 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0BAA58CEA7BF6081BF2EA225 /* GoogleService-Info.plist */; };
 		1954DDD135B0835B11893DA5 /* icon_dash.png in Resources */ = {isa = PBXBuildFile; fileRef = B8B04B18B22AA5FCCBB3E0CC /* icon_dash.png */; };
 		2B27306FC64FF2F85DD8D94D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EA01A114EE75E60B1BC431A1 /* Assets.xcassets */; };
 		2BF5023792C9B26B89FD767F /* G2BAlertApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B47AF65D688AC5AC50C81E /* G2BAlertApp.swift */; };
@@ -69,6 +70,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0BAA58CEA7BF6081BF2EA225 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		0DA705F2B8D200F1F52B1248 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		0E5E60EF92B5C166AB3315B9 /* G2BAlert.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = G2BAlert.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		1ED8773BEF6568E568A027CE /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleView.swift; sourceTree = "<group>"; };
@@ -150,6 +152,7 @@
 				98A73556C91CD60BCE2D80AE /* DetailView.swift */,
 				A2F5128258C59002B335CD92 /* G2BAlert.entitlements */,
 				85B47AF65D688AC5AC50C81E /* G2BAlertApp.swift */,
+				0BAA58CEA7BF6081BF2EA225 /* GoogleService-Info.plist */,
 				92B326A84E668377E48EB976 /* HomeView.swift */,
 				C93BD9DF782E84C3175843DA /* IncidentActivity.swift */,
 				881B7E8DBE303324A9937652 /* Info.plist */,
@@ -266,18 +269,18 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					0424D031F345B1C7707B7E2D = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4AL4PF4BK4;
 						ProvisioningStyle = Automatic;
 					};
 					6D7DE71F6CE77BD4242296AF = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4AL4PF4BK4;
 						ProvisioningStyle = Automatic;
 					};
 					F7A212031BC2405C1D1FD9F7 = {
-						DevelopmentTeam = "";
+						DevelopmentTeam = 4AL4PF4BK4;
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -300,8 +303,8 @@
 			projectRoot = "";
 			targets = (
 				0424D031F345B1C7707B7E2D /* G2BAlert */,
-				6D7DE71F6CE77BD4242296AF /* HiNowWidgets */,
 				F7A212031BC2405C1D1FD9F7 /* HiNowNotify */,
+				6D7DE71F6CE77BD4242296AF /* HiNowWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -323,6 +326,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				00F25C7161E9103D68E838E6 /* Assets.xcassets in Resources */,
+				07931BF55AE02761156330A2 /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -429,7 +433,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -496,7 +500,7 @@
 				COPY_PHASE_STRIP = NO;
 				CURRENT_PROJECT_VERSION = 2;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;

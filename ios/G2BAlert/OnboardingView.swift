@@ -46,7 +46,7 @@ struct OnboardingView: View {
         .padding(.leading, 8).padding(.trailing, 20)
     }
 
-    private var title: (String) -> Text = { Text($0).font(.system(size: 26, weight: .heavy)) }
+    private let title: (String) -> Text = { Text($0).font(.system(size: 26, weight: .heavy)) }
 
     // 1 소개
     private var intro: some View {
