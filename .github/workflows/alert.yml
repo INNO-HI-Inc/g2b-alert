@@ -37,6 +37,9 @@ jobs:
           G2B_SERVICE_KEY: ${{ secrets.G2B_SERVICE_KEY }}
           BIZINFO_API_KEY: ${{ secrets.BIZINFO_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # 공공데이터포털은 해외 IP를 막는다 → 서울 리전 중계 함수 경유 (토큰 없으면 직접 호출)
+          KR_PROXY_URL: https://asia-northeast3-g2b-alert-a4aa0.cloudfunctions.net/krProxy
+          KR_PROXY_TOKEN: ${{ secrets.KR_PROXY_TOKEN }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

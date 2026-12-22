@@ -48,10 +48,23 @@ def load_dotenv():
                 os.environ.setdefault(k.strip(), v.strip())
 
 
+# 공공데이터포털·나라장터는 해외 IP(GitHub 러너)를 403·타임아웃으로 막는다.
+# KR_PROXY_URL이 있으면 서울 리전 Firebase 함수(krProxy)를 거쳐 가져온다.
+KR_HOSTS = ("apis.data.go.kr", "www.g2b.go.kr", "g2b.go.kr")
+
+
+def via_proxy(url, headers):
+    proxy, token = os.environ.get("KR_PROXY_URL"), os.environ.get("KR_PROXY_TOKEN")
+    if not proxy or not token or urllib.parse.urlsplit(url).hostname not in KR_HOSTS:
+        return url, headers
+    return f"{proxy}?u={urllib.parse.quote(url, safe='')}", {**headers, "x-hinow-token": token}
+
+
 def http_get(url, retries=4, raw=False, headers=None):
+    url, headers = via_proxy(url, headers or UA)
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, headers=headers or UA)
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as r:
                 data = r.read()
                 return data if raw else data.decode("utf-8")

@@ -64,3 +64,39 @@ exports.kick = onSchedule(
     }
   }
 );
+
+// 공공데이터포털·나라장터는 해외 IP를 막아서 GitHub 러너에서 조회가 안 된다.
+// 서울 리전에서 대신 받아 그대로 돌려주는 중계. 허용 호스트만, 공유 토큰 필수.
+const { onRequest } = require("firebase-functions/v2/https");
+const PROXY_TOKEN = defineSecret("KR_PROXY_TOKEN");
+const KR_HOSTS = ["apis.data.go.kr", "www.g2b.go.kr", "g2b.go.kr"];
+
+exports.krProxy = onRequest(
+  { region: "asia-northeast3", secrets: [PROXY_TOKEN], timeoutSeconds: 120, memory: "512MiB" },
+  async (req, res) => {
+    if (req.get("x-hinow-token") !== PROXY_TOKEN.value()) return res.status(403).send("forbidden");
+    let target;
+    try {
+      target = new URL(String(req.query.u || ""));
+    } catch {
+      return res.status(400).send("bad url");
+    }
+    if (target.protocol !== "https:" || !KR_HOSTS.includes(target.hostname)) {
+      return res.status(400).send("host not allowed");
+    }
+    try {
+      const r = await fetch(target, {
+        headers: { "User-Agent": "Mozilla/5.0 (HiNow)" },
+        signal: AbortSignal.timeout(100_000),
+      });
+      const body = Buffer.from(await r.arrayBuffer());
+      res.status(r.status);
+      res.set("content-type", r.headers.get("content-type") || "application/octet-stream");
+      const cd = r.headers.get("content-disposition");
+      if (cd) res.set("content-disposition", cd);
+      res.send(body);
+    } catch (e) {
+      res.status(502).send(`upstream: ${e.message}`);
+    }
+  }
+);
