@@ -50,6 +50,15 @@ struct MainView: View {
     @State private var schedulePath: [String] = []
     @State private var searchPath: [String] = []
 
+    private var inDetail: Bool {
+        switch tab {
+        case .now: !nowPath.isEmpty
+        case .schedule: !schedulePath.isEmpty
+        case .search: !searchPath.isEmpty
+        case .my: false
+        }
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             Group {
@@ -70,19 +79,33 @@ struct MainView: View {
                     NavigationStack { MyView() }
                 }
             }
-            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 76) }
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: inDetail ? 0 : 76) }
 
-            // 목록이 탭바 밑으로 들어갈 때 겹쳐 보이지 않게
-            LinearGradient(colors: [HN.bg.opacity(0), HN.bg], startPoint: .top, endPoint: .center)
-                .frame(height: 120)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
+            // 상세 화면에선 탭바를 숨겨 아래쪽 버튼(내가 볼게요·고려/별로)을 가리지 않는다
+            if !inDetail {
+                // 목록이 탭바 밑으로 들어갈 때 겹쳐 보이지 않게
+                LinearGradient(colors: [HN.bg.opacity(0), HN.bg], startPoint: .top, endPoint: .center)
+                    .frame(height: 120)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
 
-            PillTabBar(tab: $tab)
-                .padding(.bottom, 8)
+                PillTabBar(tab: $tab)
+                    .padding(.bottom, 8)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
+        .animation(.easeOut(duration: 0.2), value: inDetail)
         .background(HN.bg)
-        .task { TeamSync.shared.start(store: store); await store.load() }
+        .task {
+            TeamSync.shared.start(store: store)
+            #if DEBUG
+            // QA용: 알림을 눌러 들어온 상황 재현 (-debugRec '<json>' -debugAlert '<json>' -debugOpen <id>)
+            let d = UserDefaults.standard
+            store.inject(rec: d.string(forKey: "debugRec"), alert: d.string(forKey: "debugAlert"))
+            if let o = d.string(forKey: "debugOpen") { push.pendingID = o }
+            #endif
+            await store.load()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await store.load(); await push.refreshAuthorization() } }
         }

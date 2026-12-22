@@ -2,15 +2,18 @@ import Foundation
 
 /// 알림 종류. 입찰은 bids.json, 나머지는 alerts.json 피드에서 온다.
 enum AlertKind: String, Codable, CaseIterable, Identifiable {
-    case dash, bid, notice, web
+    case dash, bid, grant, notice, web
     var id: String { rawValue }
     /// 화면에 보이는 종류. 사내 공지는 쓰지 않는다.
-    static let visible: [AlertKind] = [.dash, .bid, .web]
+    static let visible: [AlertKind] = [.dash, .bid, .grant, .web]
+    /// 일감(입찰·의뢰·지원사업): 고려/별로를 정하고 마감을 챙기는 종류
+    var isOpportunity: Bool { self == .bid || self == .grant }
 
     var label: String {
         switch self {
         case .dash: "대시보드"
         case .bid: "입찰"
+        case .grant: "지원사업"
         case .notice: "사내 공지"
         case .web: "메일 확인"
         }
@@ -23,14 +26,16 @@ enum AlertKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .dash: "대시보드 장애"
         case .bid: "입찰 공고"
+        case .grant: "지원사업 공고"
         case .notice: "사내 공지"
         case .web: "메일 확인"
         }
     }
     var settingSub: String {
         switch self {
-        case .dash: "반디온 · 고독사 판별 AI · 홈페이지"
-        case .bid: "용역 · IT 개발/구축 · 서울/전국"
+        case .dash: "서비스 장애 · 데이터 갱신 멈춤 · 인증서 만료"
+        case .bid: "나라장터 IT 용역 · 크몽 외주 의뢰"
+        case .grant: "기업마당 · K-Startup · IT/창업"
         case .notice: "전사 공지와 일정"
         case .web: "홈페이지 문의 메일 접수"
         }
@@ -90,34 +95,46 @@ struct HNItem: Identifiable, Hashable {
     let metrics: [Metric]
     let events: [TimelineEvent]
     let bid: Bid?
+    /// 3줄 요약 (label = 무엇을/규모·기간/조건…)
+    let summary: [Metric]
+    /// 첨부 문서 (과업지시서 등)
+    let docs: [BidDoc]
+    /// 대시보드 장애가 자동으로 복구된 건
+    let resolved: Bool
 
     init(bid b: Bid) {
         id = b.no
-        kind = .bid
+        kind = b.isGrant ? .grant : .bid
         let d = b.dday
         urgent = false  // 입찰은 권유 알림이라 긴급으로 치지 않는다 (긴급은 대시보드 장애 등만)
-        tag = b.isKmong ? "\(b.kind) · \(d.text)" : "입찰 · " + d.text + (b.kind != "등록공고" && !b.kind.isEmpty ? " · \(b.kind)" : "")
+        tag = b.isKmong || b.isGrant ? "\(b.kind) · \(d.text)" : "입찰 · " + d.text + (b.kind != "등록공고" && !b.kind.isEmpty ? " · \(b.kind)" : "")
         title = b.title
-        meta = "\(b.org) · \(b.amountText)"
+        meta = b.isGrant ? "\(b.org) · \(b.method)" : "\(b.org) · \(b.amountText)"
         source = b.org
         posted = b.postedDate ?? .distantPast
         close = b.closeDate
         url = URL(string: b.url)
         metrics = b.isKmong
             ? [Metric(label: "예산", value: b.amountText), Metric(label: "모집 마감", value: b.closeShort), Metric(label: "조건", value: b.method)]
+            : b.isGrant
+            ? [Metric(label: "접수 마감", value: b.closeDate == nil ? "상시·소진 시" : b.closeShort), Metric(label: "분야", value: b.cls.isEmpty ? "-" : b.cls), Metric(label: "출처", value: b.ntceOrg)]
             : [Metric(label: "금액", value: b.amountText), Metric(label: "마감", value: b.closeShort)]
-        var ev = [TimelineEvent(time: Fmt.hm(b.postedDate), text: "공고 게시 · \(b.ntceOrg)")]
-        if let c = b.closeDate { ev.append(TimelineEvent(time: Fmt.md(c), text: "입찰 마감 \(Fmt.hm(c))")) }
+        var ev = [TimelineEvent(time: Fmt.hm(b.postedDate), text: (b.isGrant ? "공고 확인 · " : "공고 게시 · ") + b.ntceOrg)]
+        if let c = b.closeDate { ev.append(TimelineEvent(time: Fmt.md(c), text: (b.isGrant ? "접수 마감 " : b.isKmong ? "모집 마감 " : "입찰 마감 ") + Fmt.hm(c))) }
         if let o = Bid.date(b.open) { ev.append(TimelineEvent(time: Fmt.md(o), text: "개찰 \(Fmt.hm(o))")) }
         events = ev
         bid = b
+        summary = (b.summary ?? []).map { Metric(label: $0.label, value: $0.text) }
+        docs = b.docs ?? []
+        resolved = false
     }
 
     init(feed f: FeedAlert) {
         id = f.id
         kind = f.kind
         urgent = f.level == "urgent"
-        tag = f.kind.label + (urgent ? " · 긴급" : "")
+        resolved = f.level == "resolved"
+        tag = f.kind.label + (urgent ? " · 긴급" : resolved ? " · 복구됨" : f.level == "warn" ? " · 주의" : "")
         title = f.title
         meta = f.body ?? f.source ?? ""
         source = f.source ?? f.kind.label
@@ -127,6 +144,8 @@ struct HNItem: Identifiable, Hashable {
         metrics = f.metrics ?? []
         events = f.events ?? []
         bid = nil
+        summary = []
+        docs = []
     }
 }
 

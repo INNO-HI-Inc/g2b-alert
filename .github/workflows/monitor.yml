@@ -1,0 +1,44 @@
+name: 하이나우 대시보드 모니터
+
+on:
+  schedule:
+    # GitHub 예약 실행은 늦어질 수 있어요. 정시 실행은 Firebase 함수(kick)가 깨워 줍니다.
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hinow-monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install --quiet google-auth requests
+
+      - name: 서비스 점검
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: python monitor.py
+
+      - name: 상태 저장
+        run: |
+          git config user.name "g2b-alert-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/monitor.json docs/alerts.json
+          if git diff --cached --quiet; then
+            echo "변화 없음"   # 실패 횟수·장애 상태가 바뀔 때만 커밋한다
+          else
+            git commit -m "대시보드 상태 갱신 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
+            for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
+          fi

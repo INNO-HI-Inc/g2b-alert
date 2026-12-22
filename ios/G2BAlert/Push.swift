@@ -99,6 +99,9 @@ extension Push: MessagingDelegate {
 extension Push: UNUserNotificationCenterDelegate {
     // 앱을 보고 있을 때도 배너 표시
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        let info = notification.request.content.userInfo
+        let rec = info["rec"] as? String, alert = info["alert"] as? String
+        await MainActor.run { Store.shared.inject(rec: rec, alert: alert) }
         await Store.shared.load()
         return [.banner, .sound, .list]
     }
@@ -107,6 +110,9 @@ extension Push: UNUserNotificationCenterDelegate {
         let content = response.notification.request.content
         let info = content.userInfo
         let id = (info["id"] as? String) ?? (info["no"] as? String)
+        // 웹 목록이 아직 갱신 전이어도 알림에 실려 온 내용으로 바로 상세 화면을 그린다
+        let rec = info["rec"] as? String, alert = info["alert"] as? String
+        await MainActor.run { Store.shared.inject(rec: rec, alert: alert) }
         switch response.actionIdentifier {
         case "TAKE":
             guard let id else { return }

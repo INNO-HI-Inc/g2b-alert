@@ -7,7 +7,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.1"
-    CURRENT_PROJECT_VERSION: "11"
+    CURRENT_PROJECT_VERSION: "12"
     SWIFT_VERSION: "5.0"
     # 애플 개발자 계정의 Team ID (developer.apple.com → Membership)로 바꿔 주세요
     DEVELOPMENT_TEAM: "4AL4PF4BK4"
@@ -41,6 +41,8 @@ targets:
     info:
       path: G2BAlert/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: 하이나우
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -70,6 +72,8 @@ targets:
     info:
       path: HiNowWidgets/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: 하이나우
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -88,6 +92,8 @@ targets:
     info:
       path: HiNowNotify/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDisplayName: 하이나우 알림
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service

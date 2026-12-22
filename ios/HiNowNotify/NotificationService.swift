@@ -13,13 +13,14 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         content = c
         let info = c.userInfo
-        let kind = (info["kind"] as? String).flatMap { ["dash", "bid", "notice", "web"].contains($0) ? $0 : nil } ?? "bid"
+        let kind = (info["kind"] as? String).flatMap { ["dash", "bid", "grant", "notice", "web"].contains($0) ? $0 : nil } ?? "bid"
         let urgent = (info["level"] as? String) == "urgent"
 
-        c.threadIdentifier = "hinow-\(kind)"
+        // 서버가 정한 묶음(리마인더 hinow-remind, 팀원 알림 hinow-ping)은 그대로 둔다
+        if c.threadIdentifier.isEmpty { c.threadIdentifier = "hinow-\(kind)" }
         c.categoryIdentifier = "HINOW_ALERT"
         c.relevanceScore = urgent ? 1 : 0.4
-        c.summaryArgument = ["dash": "대시보드", "bid": "입찰", "notice": "사내 공지", "web": "홈페이지"][kind] ?? ""
+        c.summaryArgument = ["dash": "대시보드", "bid": "입찰", "grant": "지원사업", "notice": "사내 공지", "web": "메일"][kind] ?? ""
 
         if let src = Bundle.main.url(forResource: "icon_\(kind)", withExtension: "png") {
             let tmp = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).png")

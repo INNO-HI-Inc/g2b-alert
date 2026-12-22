@@ -61,3 +61,15 @@ DRY_RUN=1 python3 alert.py   # 보내지 않고 화면에 출력만
 3. `cd ios && xcodegen generate` → `G2BAlert.xcodeproj` 열기 → 실행 / Archive → TestFlight
 4. 저장소 Secret `FCM_SERVICE_ACCOUNT`에 Firebase 서비스 계정 키 JSON 등록
 5. Actions → "나라장터 입찰공고 알림" → Run workflow → "테스트 알림만 보내기" 체크로 확인
+
+## 하이나우 추가 기능 (2026-12)
+
+| 기능 | 파일 | 필요한 비밀값 (GitHub Secrets) |
+|---|---|---|
+| 지원사업 공고 (기업마당 · K-Startup) | `alert.py` · `config.json`의 `grants` | `BIZINFO_API_KEY` (기업마당), K-Startup은 `G2B_SERVICE_KEY` + 공공데이터포털 활용신청 |
+| 3줄 요약 (나라장터 첨부 · 크몽 본문 · 지원사업 개요) | `alert.py` · `config.json`의 `summary` | `ANTHROPIC_API_KEY` |
+| '고려' 건 마감 D-3·D-1 리마인더 | `alert.py`의 `remind` | `FCM_SERVICE_ACCOUNT` (Firestore 읽기 겸용) |
+| 대시보드 모니터 (장애 · 갱신 멈춤 · 인증서) | `monitor.py` · `.github/workflows/monitor.yml` · `config.json`의 `monitor` | `FCM_SERVICE_ACCOUNT` |
+| 정시 실행 (GitHub 예약 실행 지연 보완) | `functions/index.js`의 `kick` | Firebase 비밀값 `GH_DISPATCH_TOKEN` (이 저장소 Actions 쓰기 권한) |
+
+키가 없으면 그 기능만 건너뛰고 나머지는 그대로 돕니다. QA 기록은 `qa/QA_SHEET.md`.

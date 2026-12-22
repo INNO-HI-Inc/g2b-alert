@@ -100,7 +100,9 @@ struct MyView: View {
     @State private var draft = ""
 
     var body: some View {
-        let stats = store.weekStats(me: profile.displayName)
+        let week = Fmt.calendar.dateInterval(of: .weekOfYear, for: .now)
+        let newThisWeek = store.items.filter { $0.kind.isOpportunity && (week?.contains($0.posted) ?? false) }.count
+        let incidents = store.items.filter { $0.kind == .dash && $0.urgent && store.status($0) != .done }.count
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text("MY").font(.system(size: 26, weight: .heavy)).foregroundStyle(.white)
@@ -121,7 +123,7 @@ struct MyView: View {
                         Text("이노하이").font(.system(size: 13)).foregroundStyle(HN.sub)
                     }
                     Spacer()
-                    Button("이름 바꾸기") { draft = profile.name; editingName = true }
+                    Button(Member.named(profile.name) == nil ? "나 고르기" : "바꾸기") { editingName = true }
                         .font(.system(size: 13, weight: .bold))
                         .padding(.horizontal, 12).frame(height: 36)
                         .background(HN.card2, in: Capsule())
@@ -131,9 +133,9 @@ struct MyView: View {
                 .background(HN.card, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
 
                 HStack(spacing: 8) {
-                    StatTile(label: "이번 주 맡음", value: "\(stats.taken)")
-                    StatTile(label: "해결", value: "\(stats.done)", color: HN.blueSoft)
-                    StatTile(label: "평균 응답", value: stats.avg)
+                    StatTile(label: "이번 주 새 공고", value: "\(newThisWeek)")
+                    StatTile(label: "고려 중", value: "\(store.consideringCount)", color: HN.amber)
+                    StatTile(label: "장애", value: "\(incidents)", color: incidents > 0 ? HN.redSoft : HN.blueSoft)
                 }
 
                 // 받을 알림
@@ -159,7 +161,7 @@ struct MyView: View {
                 }
 
                 Card {
-                    LabeledContent("입찰 출처", value: "조달청 나라장터 · 크몽")
+                    LabeledContent("공고 출처", value: "나라장터 · 크몽 · 기업마당 · K-Startup")
                         .padding(.vertical, 12)
                     Divider().overlay(HN.line)
                     LabeledContent("버전", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-")
@@ -177,11 +179,25 @@ struct MyView: View {
         .toolbar(.hidden, for: .navigationBar)
         .task { await push.refreshAuthorization() }
         .sheet(isPresented: $sheet) { ProfileSheet() }
-        .alert("이름 바꾸기", isPresented: $editingName) {
-            TextField("이름", text: $draft)
-            Button("취소", role: .cancel) {}
-            Button("저장") { profile.name = draft }
-        } message: { Text("팀원에게 \"○○님이 보는 중\"으로 보여요") }
+        .sheet(isPresented: $editingName) {
+            // 이름을 직접 쓰면 오타로 '나에게 온 알림'을 못 받는다 → 팀원 중에서 고른다
+            VStack(alignment: .leading, spacing: 0) {
+                Text("누구세요?").font(.system(size: 22, weight: .heavy)).padding(.top, 28)
+                Text("팀원이 보낸 알림이 이 폰으로 와요").font(.system(size: 14)).foregroundStyle(HN.sub).padding(.top, 6)
+                AssigneePicker(selected: Member.named(profile.name)) { m in
+                    profile.name = m.name
+                    push.syncTopics()
+                    UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    editingName = false
+                }
+                .padding(.top, 20)
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .foregroundStyle(.white)
+            .presentationDetents([.height(220)])
+            .presentationBackground(HN.bg)
+        }
     }
 }
 

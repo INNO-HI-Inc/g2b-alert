@@ -37,3 +37,30 @@ exports.sendPing = onDocumentCreated(
     await event.data.ref.update({ sentAt: new Date() });
   }
 );
+
+// GitHub 예약 실행(cron)은 몇 시간씩 밀리기도 해서, 정시에 직접 깨운다.
+// 10분마다 대시보드 모니터, 30분마다 공고 수집. 토큰: firebase functions:secrets:set GH_DISPATCH_TOKEN
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { defineSecret } = require("firebase-functions/params");
+const GH_TOKEN = defineSecret("GH_DISPATCH_TOKEN");
+const REPO = "INNO-HI-Inc/g2b-alert";
+
+exports.kick = onSchedule(
+  { schedule: "every 10 minutes", region: "asia-northeast3", timeZone: "Asia/Seoul", secrets: [GH_TOKEN] },
+  async () => {
+    const minute = new Date().getMinutes();
+    const flows = ["monitor.yml", ...(minute % 30 < 10 ? ["alert.yml"] : [])];
+    for (const wf of flows) {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${wf}/dispatches`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${GH_TOKEN.value()}`,
+          Accept: "application/vnd.github+json",
+          "User-Agent": "hinow-kick",
+        },
+        body: JSON.stringify({ ref: "main" }),
+      });
+      if (!r.ok) console.error(`${wf} 깨우기 실패: ${r.status} ${await r.text()}`);
+    }
+  }
+);

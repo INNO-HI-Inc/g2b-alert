@@ -18,9 +18,15 @@ struct Bid: Codable, Identifiable, Hashable {
     let open: String
     let regions: [String]
     let url: String
+    /// 3줄 요약 (Claude가 원문을 읽고 만든 것). 없을 수 있다.
+    var summary: [SummaryLine]? = nil
+    /// 나라장터 첨부 문서
+    var docs: [BidDoc]? = nil
 
     var id: String { no }
     var isKmong: Bool { no.hasPrefix("KM") }
+    /// 정부 지원사업 (기업마당 BZ · K-Startup KS)
+    var isGrant: Bool { no.hasPrefix("BZ") || no.hasPrefix("KS") }
 
     private static let parser: DateFormatter = {
         let f = DateFormatter()
@@ -66,4 +72,14 @@ struct Bid: Codable, Identifiable, Hashable {
     var closeShort: String { closeDate.map { Fmt.md($0) + " " + Fmt.hm($0) } ?? "-" }
     var shortClose: String { String(close.prefix(16)) }
     var shortPosted: String { String(posted.prefix(16)) }
+}
+
+struct SummaryLine: Codable, Hashable {
+    let label: String
+    let text: String
+}
+
+struct BidDoc: Codable, Hashable {
+    let name: String
+    let url: String
 }

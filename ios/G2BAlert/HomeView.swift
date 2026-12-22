@@ -63,7 +63,7 @@ struct HomeView: View {
                     Text(top != nil ? "긴급 알림이 있어요" : fresh.isEmpty ? "새 공고를 기다리는 중이에요" : "새 공고가 올라왔어요")
                         .font(.system(size: 21, weight: .heavy))
                         .padding(.top, 2)
-                    Text(top?.title ?? (fresh.isEmpty ? "올라오면 바로 알려 드릴게요" : "전체 대기 \(store.waiting().count)건 · 검색 탭에서 모아 봐요"))
+                    Text(top?.title ?? (fresh.isEmpty ? "올라오면 바로 알려 드릴게요" : (store.consideringCount > 0 ? "고려 중 \(store.consideringCount)건 · " : "") + "검색 탭에서 모아 봐요"))
                         .font(.system(size: 15))
                         .opacity(0.88)
                         .lineLimit(2)
@@ -81,7 +81,14 @@ struct HomeView: View {
             .accessibilityElement(children: .combine)
 
             HStack(spacing: 8) {
-                if let top {
+                if let top, top.kind == .dash {
+                    Button("내가 볼게요") {
+                        store.take(top.id, me: profile.displayName)
+                        UINotificationFeedbackGenerator().notificationOccurred(.success)
+                    }
+                    .buttonStyle(PrimaryButtonStyle())
+                    NavigationLink("자세히", value: top.id).buttonStyle(GlassButtonStyle())
+                } else if let top {
                     Menu {
                         ForEach(Member.allCases) { m in
                             Button("\(m.name)에게 보내기") { TeamSync.shared.ping(to: m, item: top, from: profile.displayName) }
@@ -125,9 +132,9 @@ struct HomeView: View {
     private var categories: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                CategoryCard(kind: nil, count: store.waiting().count, selected: filter == nil) { filter = nil }
+                CategoryCard(kind: nil, count: store.badgeCount(nil), selected: filter == nil) { filter = nil }
                 ForEach(AlertKind.visible) { k in
-                    CategoryCard(kind: k, count: store.waiting(k).count, selected: filter == k) { filter = k }
+                    CategoryCard(kind: k, count: store.badgeCount(k), selected: filter == k) { filter = k }
                 }
             }
         }
@@ -160,6 +167,7 @@ struct HomeView: View {
                         AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item), read: store.isRead(item))
                     }
                     .buttonStyle(.plain)
+                    .rowActions(item)
                     if item.id != rows.last?.id { Divider().overlay(HN.line) }
                 }
             }
@@ -185,7 +193,9 @@ struct CategoryCard: View {
                 Spacer(minLength: 0)
                 Text("\(count)")
                     .font(.system(size: 24, weight: .heavy))
-                    .foregroundStyle(count > 0 ? (selected ? HN.red : HN.redSoft) : (selected ? HN.ink : HN.dim))
+                    .foregroundStyle(count == 0 ? (selected ? HN.ink : HN.dim)
+                                     : kind == .dash ? (selected ? HN.red : HN.redSoft)
+                                     : (selected ? HN.blue : HN.blueSoft))
                 Text(kind?.short ?? "전체")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(selected ? HN.ink : Color(hex: 0xE6E9EE))
@@ -196,7 +206,7 @@ struct CategoryCard: View {
             .background(selected ? Color.white : HN.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(kind?.short ?? "전체") 대기 \(count)건")
+        .accessibilityLabel("\(kind?.short ?? "전체") " + (kind?.isOpportunity == true ? "새 공고" : "확인할 건") + " \(count)건")
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -240,13 +250,31 @@ struct AlertRow: View {
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            StatusPill(status: status)
+            if item.kind.isOpportunity, status != .done, let d = item.bid?.dday {
+                DdayPill(dday: d)
+            } else {
+                StatusPill(status: status)
+            }
         }
         .padding(.vertical, 16)
         .opacity(verdict == .pass ? 0.4 : 1)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel((isNew ? "새 알림, " : "") + "\(item.tag), \(item.title), \(item.meta), \(status.label)")
+    }
+}
+
+/// 공고 목록 오른쪽 남은 기간. 3일 안이면 노랑.
+struct DdayPill: View {
+    let dday: (text: String, urgent: Bool, today: Bool)
+    var body: some View {
+        let short = dday.today ? "오늘" : dday.text.hasPrefix("내일") ? "내일" : dday.text == "-" ? "상시" : dday.text
+        Text(short)
+            .font(.system(size: 13, weight: .heavy))
+            .monospacedDigit()
+            .foregroundStyle(dday.urgent ? HN.ink : Color(hex: 0xE6E9EE))
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .background(dday.urgent ? HN.amber : Color.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
     }
 }
 
@@ -358,4 +386,39 @@ struct FreshSection: View {
             .scrollIndicators(.hidden)
         }
     }
+}
+
+/// 목록을 길게 누르면: 열지 않고 고려/별로, 읽음, 팀원에게 보내기
+struct RowActions: ViewModifier {
+    let item: HNItem
+    @Environment(Store.self) private var store
+    @Environment(Profile.self) private var profile
+
+    func body(content: Content) -> some View {
+        content.contextMenu {
+            if item.kind.isOpportunity {
+                Button { store.setVerdict(item.id, .consider) } label: {
+                    Label(store.verdict(item) == .consider ? "고려 취소" : "고려해 볼게요", systemImage: "star")
+                }
+                Button { store.setVerdict(item.id, .pass) } label: {
+                    Label(store.verdict(item) == .pass ? "별로 취소" : "별로예요", systemImage: "hand.thumbsdown")
+                }
+            } else if store.status(item) == .waiting {
+                Button { store.take(item.id, me: profile.displayName) } label: { Label("내가 볼게요", systemImage: "hand.raised") }
+            }
+            if !store.isRead(item) {
+                Button { store.markRead(item.id) } label: { Label("읽음으로 표시", systemImage: "envelope.open") }
+            }
+            Menu {
+                ForEach(Member.allCases) { m in
+                    Button("\(m.name)에게 보내기") { TeamSync.shared.ping(to: m, item: item, from: profile.displayName) }
+                }
+            } label: { Label("팀원에게 보내기", systemImage: "paperplane") }
+            if let url = item.url { ShareLink(item: url) { Label("링크 공유", systemImage: "square.and.arrow.up") } }
+        }
+    }
+}
+
+extension View {
+    func rowActions(_ item: HNItem) -> some View { modifier(RowActions(item: item)) }
 }

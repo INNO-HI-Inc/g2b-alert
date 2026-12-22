@@ -8,8 +8,14 @@ import UIKit
 final class Store {
     static let shared = Store()
 
-    static let bidsURL = URL(string: "https://inno-hi-inc.github.io/g2b-alert/bids.json")!
-    static let alertsURL = URL(string: "https://inno-hi-inc.github.io/g2b-alert/alerts.json")!
+    #if DEBUG
+    /// QA용: 실행 인자 -debugFeedBase http://localhost:8800 으로 로컬 데이터를 읽는다
+    private static let base = UserDefaults.standard.string(forKey: "debugFeedBase") ?? "https://inno-hi-inc.github.io/g2b-alert"
+    #else
+    private static let base = "https://inno-hi-inc.github.io/g2b-alert"
+    #endif
+    static let bidsURL = URL(string: "\(base)/bids.json")!
+    static let alertsURL = URL(string: "\(base)/alerts.json")!
     private static let bidsCache = URL.cachesDirectory.appending(path: "bids.json")
     private static let alertsCache = URL.cachesDirectory.appending(path: "alerts.json")
     private static let recordsKey = "statusRecords"
@@ -17,6 +23,11 @@ final class Store {
     var bids: [Bid] = []
     var feed: [FeedAlert] = []
     var loading = false
+    /// 앱을 켠 뒤 목록을 한 번이라도 받아 왔는지 (알림을 눌러 들어왔을 때 '없음'과 '아직 로딩 중'을 구분)
+    var loaded = false
+    /// 푸시에 실려 온 건. 웹 목록이 갱신되기 전에도 상세 화면을 바로 보여 준다.
+    var pushedBids: [String: Bid] = [:]
+    var pushedFeed: [String: FeedAlert] = [:]
     var error: String?
     var records: [String: StatusRecord] = [:] {
         didSet { if let d = try? JSONEncoder().encode(records) { UserDefaults.standard.set(d, forKey: Self.recordsKey) } }
@@ -47,6 +58,7 @@ final class Store {
         let (bids, feed) = await (b, a)
         if let bids { self.bids = bids }
         if let feed { self.feed = feed }
+        loaded = true
         error = bids == nil ? "알림을 불러오지 못했어요. 아래로 당겨 다시 시도해 주세요." : nil
     }
 
@@ -64,41 +76,54 @@ final class Store {
 
     /// 마감 안 된 입찰 + 피드 알림
     var items: [HNItem] {
-        let b = bids.filter { !$0.isClosed }.map(HNItem.init(bid:))
-        let f = feed.map(HNItem.init(feed:)).filter { AlertKind.visible.contains($0.kind) }
+        let known = Set(bids.map(\.no)), knownFeed = Set(feed.map(\.id))
+        let allBids = bids + pushedBids.values.filter { !known.contains($0.no) }
+        let allFeed = feed + pushedFeed.values.filter { !knownFeed.contains($0.id) }
+        let b = allBids.filter { !$0.isClosed }.map(HNItem.init(bid:))
+        let f = allFeed.map(HNItem.init(feed:)).filter { AlertKind.visible.contains($0.kind) }
         return (f + b).sorted(by: order)
     }
 
     /// 24시간 안에 새로 올라온, 아직 안 읽은 대기 건 (최신순)
     var fresh: [HNItem] {
         waiting()
-            .filter { Date.now.timeIntervalSince($0.posted) < 86_400 && !readIDs.contains($0.id) }
+            .filter { $0.kind.isOpportunity && Date.now.timeIntervalSince($0.posted) < 86_400 && !readIDs.contains($0.id) }
             .sorted { $0.posted > $1.posted }
     }
 
     func item(_ id: String) -> HNItem? {
         if let f = feed.first(where: { $0.id == id }) { return HNItem(feed: f) }
         if let b = bids.first(where: { $0.no == id }) { return HNItem(bid: b) }
+        if let f = pushedFeed[id] { return HNItem(feed: f) }
+        if let b = pushedBids[id] { return HNItem(bid: b) }
         return nil
+    }
+
+    /// 푸시 data의 rec(입찰·지원사업) / alert(대시보드)를 기억해 둔다
+    func inject(rec: String?, alert: String?) {
+        let dec = JSONDecoder()
+        if let d = rec?.data(using: .utf8), let b = try? dec.decode(Bid.self, from: d) { pushedBids[b.no] = b }
+        if let d = alert?.data(using: .utf8), let a = try? dec.decode(FeedAlert.self, from: d) { pushedFeed[a.id] = a }
     }
 
     /// 급한 대기 → 대기 → 진행 중 → 완료, 같은 단계는 최근 순
     private func order(_ a: HNItem, _ b: HNItem) -> Bool {
         func rank(_ i: HNItem) -> Int {
-            if verdict(i) == .pass { return 4 }
+            if verdict(i) == .pass { return 5 }
             return switch status(i) {
-            case .waiting: i.urgent ? 0 : 1
-            case .doing: 2
-            case .done: 3
+            case .waiting: i.urgent ? 0 : verdict(i) == .consider ? 1 : 2
+            case .doing: 3
+            case .done: 4
             }
         }
         let (ra, rb) = (rank(a), rank(b))
         if ra != rb { return ra < rb }
-        if a.urgent, b.urgent, let ca = a.close, let cb = b.close { return ca < cb }
+        if ra <= 1, let ca = a.close, let cb = b.close { return ca < cb }
         return a.posted > b.posted
     }
 
-    func status(_ i: HNItem) -> ItemStatus { records[i.id]?.status ?? .waiting }
+    /// 저절로 복구된 장애는 따로 처리할 게 없으니 완료로 본다
+    func status(_ i: HNItem) -> ItemStatus { records[i.id]?.status ?? (i.resolved ? .done : .waiting) }
     func owner(_ i: HNItem) -> String? { records[i.id].flatMap { $0.owner.isEmpty ? nil : $0.owner } }
     func verdict(_ i: HNItem) -> Verdict? { records[i.id]?.verdict }
 
@@ -107,6 +132,15 @@ final class Store {
         items.filter { status($0) == .waiting && verdict($0) != .pass && (kind == nil || $0.kind == kind) }
     }
     var urgentWaiting: [HNItem] { waiting().filter(\.urgent) }
+
+    /// 종류 카드 숫자. 장애·메일은 처리 안 된 건, 일감(입찰·지원사업)은 아직 안 본 새 건.
+    /// (공고 48건 전부를 '할 일'로 세면 숫자가 의미를 잃는다)
+    func badgeCount(_ kind: AlertKind?) -> Int {
+        waiting(kind).filter {
+            $0.kind.isOpportunity ? (!isRead($0) && verdict($0) == nil && Date.now.timeIntervalSince($0.posted) < 86_400) : true
+        }.count
+    }
+    var consideringCount: Int { items.filter { verdict($0) == .consider && status($0) != .done }.count }
 
     var doneToday: [HNItem] {
         let ids = records.filter { $0.value.status == .done && $0.value.doneAt.map(Fmt.calendar.isDateInToday) == true }.keys
@@ -178,7 +212,7 @@ final class Store {
         var ev = i.events
         if let r = records[i.id] {
             if let t = r.takenAt { ev.append(TimelineEvent(time: Fmt.hm(t), text: "\(r.owner)님이 맡았어요")) }
-            if let t = r.doneAt { ev.append(TimelineEvent(time: Fmt.hm(t), text: i.kind == .bid ? "검토 완료" : "해결됐어요")) }
+            if let t = r.doneAt { ev.append(TimelineEvent(time: Fmt.hm(t), text: i.kind.isOpportunity ? "검토 완료" : "해결됐어요")) }
         }
         return ev
     }

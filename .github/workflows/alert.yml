@@ -1,4 +1,4 @@
-name: 나라장터 입찰공고 알림
+name: 하이나우 공고 수집
 
 on:
   schedule:
@@ -29,12 +29,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install --quiet google-auth requests
+      - run: pip install --quiet google-auth requests anthropic olefile
 
       - name: 새 공고 조회 및 알림
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
           G2B_SERVICE_KEY: ${{ secrets.G2B_SERVICE_KEY }}
+          BIZINFO_API_KEY: ${{ secrets.BIZINFO_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -47,9 +49,9 @@ jobs:
           git config user.name "g2b-alert-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data docs
-          if git diff --cached --quiet -- data docs/bids.json; then
+          if git diff --cached --quiet -- data/seen.json data/reminded.json docs/bids.json; then
             echo "변경 없음"
           else
             git commit -m "공고 기록 갱신 $(TZ=Asia/Seoul date '+%m-%d %H:%M')"
-            git push
+            for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 5; done
           fi

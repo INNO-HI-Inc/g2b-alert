@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		00F25C7161E9103D68E838E6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = ED06B8F6A395AD4AAD689CD3 /* Assets.xcassets */; };
 		07931BF55AE02761156330A2 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0BAA58CEA7BF6081BF2EA225 /* GoogleService-Info.plist */; };
+		092741FEA48EA585DC2A6E34 /* icon_grant.png in Resources */ = {isa = PBXBuildFile; fileRef = 606F9C52DD6FA764888120DA /* icon_grant.png */; };
 		1954DDD135B0835B11893DA5 /* icon_dash.png in Resources */ = {isa = PBXBuildFile; fileRef = B8B04B18B22AA5FCCBB3E0CC /* icon_dash.png */; };
 		2B27306FC64FF2F85DD8D94D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = EA01A114EE75E60B1BC431A1 /* Assets.xcassets */; };
 		2BF5023792C9B26B89FD767F /* G2BAlertApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85B47AF65D688AC5AC50C81E /* G2BAlertApp.swift */; };
@@ -83,6 +84,7 @@
 		5A5B51CB43011491B91D8699 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		5CFC7777A5CB3B8B0282E8A1 /* MyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyView.swift; sourceTree = "<group>"; };
 		5E2A13F6C611C55BED8855C7 /* LockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockView.swift; sourceTree = "<group>"; };
+		606F9C52DD6FA764888120DA /* icon_grant.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = icon_grant.png; sourceTree = "<group>"; };
 		643A1BA7E0F4B32E3969124F /* HiNowWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = HiNowWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		663B89B5D6C747E6FA585A82 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		71E0CCCBDDBF294C190F5A2F /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
@@ -194,6 +196,7 @@
 			children = (
 				EE82DB68C9C37A432C237084 /* icon_bid.png */,
 				B8B04B18B22AA5FCCBB3E0CC /* icon_dash.png */,
+				606F9C52DD6FA764888120DA /* icon_grant.png */,
 				F54BCF76FF346EB172031129 /* icon_notice.png */,
 				3835D743EE73E69A569AFC78 /* icon_web.png */,
 			);
@@ -328,6 +331,7 @@
 			files = (
 				46A3462958A652E574735EE2 /* icon_bid.png in Resources */,
 				1954DDD135B0835B11893DA5 /* icon_dash.png in Resources */,
+				092741FEA48EA585DC2A6E34 /* icon_grant.png in Resources */,
 				6C675DDE10374AD959127370 /* icon_notice.png in Resources */,
 				FDAD51E848A2556DF0A46922 /* icon_web.png in Resources */,
 			);
@@ -445,7 +449,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -512,7 +516,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 4AL4PF4BK4;
 				ENABLE_NS_ASSERTIONS = NO;

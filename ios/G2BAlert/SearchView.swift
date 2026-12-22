@@ -8,7 +8,12 @@ struct SearchView: View {
     private var results: [HNItem] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return [] }
-        return store.items.filter { "\($0.title) \($0.meta) \($0.tag) \($0.source)".lowercased().contains(q) }
+        // 요약·판단(고려/별로)까지 같이 찾는다: "챗봇", "고려" 같은 말로도 걸리게
+        return store.items.filter { i in
+            let words = q.split(separator: " ").map(String.init)
+            let hay = ([i.title, i.meta, i.tag, i.source, store.verdict(i)?.label ?? ""] + i.summary.map(\.value)).joined(separator: " ").lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
     }
 
     var body: some View {
@@ -36,9 +41,24 @@ struct SearchView: View {
                 .padding(.top, 16)
 
                 if query.isEmpty {
-                    Text("받은 알림 \(store.items.count)건에서 찾아요")
+                    Text("받은 알림 \(store.items.count)건에서 찾아요 · 요약 내용까지 찾아요")
                         .font(.system(size: 14)).foregroundStyle(HN.sub)
                         .padding(.horizontal, 20).padding(.top, 14)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            ForEach(["고려", "지원사업", "크몽", "AI", "앱", "홈페이지", "플랫폼"], id: \.self) { w in
+                                Button { query = w } label: {
+                                    Text(w).font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: 0xE6E9EE))
+                                        .padding(.horizontal, 14).frame(height: 36)
+                                        .background(HN.card, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .scrollIndicators(.hidden)
+                    .padding(.top, 12)
                     if !store.fresh.isEmpty {
                         FreshSection(items: store.fresh) { store.markAllRead() }.padding(.top, 24)
                     }
@@ -61,6 +81,7 @@ struct SearchView: View {
                                     AlertRow(item: item, status: store.status(item), owner: store.owner(item), verdict: store.verdict(item), read: store.isRead(item))
                                 }
                                 .buttonStyle(.plain)
+                                .rowActions(item)
                                 if item.id != results.last?.id { Divider().overlay(HN.line) }
                             }
                         }
