@@ -1,0 +1,21 @@
+{
+ "homepage": {
+  "fails": 0,
+  "open": null,
+  "cert_checked": "2026-12-22"
+ },
+ "safehi": {
+  "fails": 1,
+  "open": null
+ },
+ "oneul-news": {
+  "fails": 0,
+  "open": null,
+  "cert_checked": "2026-12-22"
+ },
+ "hinow-feed": {
+  "fails": 0,
+  "open": null,
+  "cert_checked": "2026-12-22"
+ }
+}
