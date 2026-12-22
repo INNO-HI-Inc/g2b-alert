@@ -68,16 +68,20 @@ exports.kick = onSchedule(
 // 공공데이터포털·나라장터는 해외 IP를 막아서 GitHub 러너에서 조회가 안 된다.
 // 서울 리전에서 대신 받아 그대로 돌려주는 중계. 허용 호스트만, 공유 토큰 필수.
 const { onRequest } = require("firebase-functions/v2/https");
+const { timingSafeEqual } = require("node:crypto");
 const PROXY_TOKEN = defineSecret("KR_PROXY_TOKEN");
 const KR_HOSTS = ["apis.data.go.kr", "www.g2b.go.kr", "g2b.go.kr"];
 
 exports.krProxy = onRequest(
   { region: "asia-northeast3", secrets: [PROXY_TOKEN], timeoutSeconds: 120, memory: "512MiB" },
   async (req, res) => {
-    if (req.get("x-hinow-token") !== PROXY_TOKEN.value()) return res.status(403).send("forbidden");
+    const given = Buffer.from(String(req.get("x-hinow-token") || ""));
+    const want = Buffer.from(PROXY_TOKEN.value());
+    if (given.length !== want.length || !timingSafeEqual(given, want)) return res.status(403).send("forbidden");
     let target;
     try {
-      target = new URL(String(req.query.u || ""));
+      // 서비스 키가 요청 로그에 남지 않도록 대상 주소는 헤더로 받는다
+      target = new URL(String(req.get("x-hinow-target") || ""));
     } catch {
       return res.status(400).send("bad url");
     }
@@ -85,10 +89,24 @@ exports.krProxy = onRequest(
       return res.status(400).send("host not allowed");
     }
     try {
-      const r = await fetch(target, {
+      let r = await fetch(target, {
         headers: { "User-Agent": "Mozilla/5.0 (HiNow)" },
+        redirect: "manual",
         signal: AbortSignal.timeout(100_000),
       });
+      // 첨부 다운로드는 리다이렉트가 흔하다: 허용 호스트 안에서만 최대 3번 따라간다
+      for (let hop = 0; hop < 3 && r.status >= 300 && r.status < 400 && r.headers.get("location"); hop++) {
+        const next = new URL(r.headers.get("location"), target);
+        if (next.protocol !== "https:" || !KR_HOSTS.includes(next.hostname)) {
+          return res.status(400).send("redirect host not allowed");
+        }
+        target = next;
+        r = await fetch(target, {
+          headers: { "User-Agent": "Mozilla/5.0 (HiNow)" },
+          redirect: "manual",
+          signal: AbortSignal.timeout(100_000),
+        });
+      }
       const body = Buffer.from(await r.arrayBuffer());
       res.status(r.status);
       res.set("content-type", r.headers.get("content-type") || "application/octet-stream");

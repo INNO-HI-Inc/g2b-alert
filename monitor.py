@@ -61,6 +61,8 @@ def probe(t):
             else:
                 raw = json.loads(text)[t["fresh_key"]]
                 stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+                if stamp.tzinfo is None:          # 시간대가 없으면 KST로 본다
+                    stamp = stamp.replace(tzinfo=KST)
         except (ValueError, KeyError, TypeError):
             return False, "갱신 시각을 읽을 수 없음", str(code), ms
         age = datetime.now(timezone.utc) - stamp
@@ -137,8 +139,10 @@ def main():
             s["fails"] += 1
             if s["fails"] >= threshold and not s["open"]:
                 aid = f"dash-{t['id']}-{now:%Y%m%d%H%M}"
-                a = {"id": aid, "kind": "dash", "level": "urgent",
-                     "title": f"{t['name']} {'갱신 멈춤' if 'max_age_hours' in t and '갱신' in why else '접속 안 됨'}",
+                stale = "max_age_hours" in t and "갱신" in why
+                # 접속 불가는 긴급(집중 모드 통과), 갱신 멈춤은 서비스가 살아 있으니 '주의'
+                a = {"id": aid, "kind": "dash", "level": "warn" if stale else "urgent",
+                     "title": f"{t['name']} {'갱신 멈춤' if stale else '접속 안 됨'}",
                      "body": why, "source": t["name"], "posted": stamp, "url": t["url"],
                      "metrics": [{"label": "응답", "value": code}, {"label": "연속 실패", "value": f"{s['fails']}회"},
                                  {"label": "점검 주소", "value": t["url"].split('/')[2]}],
@@ -173,17 +177,36 @@ def main():
             except Exception as e:
                 print(f"  인증서 확인 실패: {e}", file=sys.stderr)
                 days = None
-            if days is not None and days <= int(CFG.get("cert_warn_days", 14)):
-                aid = f"dash-{t['id']}-cert-{now:%Y%m%d}"
-                a = {"id": aid, "kind": "dash", "level": "urgent" if days <= 3 else "warn",
-                     "title": f"{t['name']} 보안 인증서 {days}일 뒤 만료",
-                     "body": "만료되면 브라우저가 '안전하지 않음'으로 막아요. 갱신해 주세요.",
-                     "source": t["name"], "posted": stamp, "url": t["url"],
-                     "metrics": [{"label": "남은 기간", "value": f"{days}일"}],
-                     "events": [{"time": hm, "text": "인증서 만료 임박 감지"}]}
-                if aid not in by_id:
+            if days is None:
+                pass
+            elif days <= int(CFG.get("cert_warn_days", 14)):
+                # 사이트마다 경보 하나만 유지: 처음 감지할 때, 3일 이하로 들어설 때만 알린다
+                level = "urgent" if days <= 3 else "warn"
+                a = by_id.get(s.get("cert_open") or "")
+                if not a:
+                    aid = f"dash-{t['id']}-cert-{now:%Y%m%d}"
+                    a = {"id": aid, "kind": "dash", "level": level, "title": "", "source": t["name"],
+                         "body": "만료되면 브라우저가 '안전하지 않음'으로 막아요. 갱신해 주세요.",
+                         "posted": stamp, "url": t["url"], "metrics": [],
+                         "events": [{"time": hm, "text": "인증서 만료 임박 감지"}]}
                     by_id[aid] = a
+                    s["cert_open"] = aid
+                    notify = True
+                else:
+                    notify = level == "urgent" and a["level"] != "urgent"
+                a["level"] = level
+                a["title"] = f"{t['name']} 보안 인증서 {days}일 뒤 만료"
+                a["metrics"] = [{"label": "남은 기간", "value": f"{days}일"}]
+                if notify:
                     push(a)
+            elif s.get("cert_open") in by_id:
+                a = by_id[s.pop("cert_open")]
+                a["level"] = "resolved"
+                a["title"] = f"{t['name']} 보안 인증서 갱신됨"
+                a["body"] = f"인증서가 갱신됐어요 · 남은 기간 {days}일"
+                a["events"].append({"time": hm, "text": "인증서 갱신 확인"})
+                a["metrics"] = [{"label": "남은 기간", "value": f"{days}일"}]
+                push(a, recovered=True)
 
     # 열려 있는 장애는 위로, 오래된 기록은 30일 뒤 정리
     cutoff = (now - timedelta(days=30)).strftime("%Y-%m-%d")

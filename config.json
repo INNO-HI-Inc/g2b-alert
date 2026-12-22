@@ -148,7 +148,8 @@
     "enabled": true,
     "model": "claude-opus-5-5",
     "effort": "low",
-    "max_per_run": 20
+    "max_per_run": 20,
+    "time_budget_sec": 240
   },
   "remind": {
     "enabled": true,
@@ -185,7 +186,7 @@
         "name": "하이나우 수집기",
         "url": "https://inno-hi-inc.github.io/g2b-alert/updated.txt",
         "fresh_text": true,
-        "max_age_hours": 3
+        "max_age_hours": 6
       }
     ]
   }

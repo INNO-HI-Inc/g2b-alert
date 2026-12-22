@@ -57,7 +57,9 @@ def via_proxy(url, headers):
     proxy, token = os.environ.get("KR_PROXY_URL"), os.environ.get("KR_PROXY_TOKEN")
     if not proxy or not token or urllib.parse.urlsplit(url).hostname not in KR_HOSTS:
         return url, headers
-    return f"{proxy}?u={urllib.parse.quote(url, safe='')}", {**headers, "x-hinow-token": token}
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
+    return proxy, {**headers, "x-hinow-token": token, "x-hinow-target": url}
 
 
 def http_get(url, retries=4, raw=False, headers=None):
@@ -404,17 +406,24 @@ def hwpx_text(data):
     out = []
     for n in parts:
         xml = z.read(n).decode("utf-8", "ignore")
-        for para in re.findall(r"<hp:p[ >].*?</hp:p>", xml, flags=re.S):
-            t = "".join(re.findall(r"<hp:t[^>]*>(.*?)</hp:t>", para, flags=re.S))
-            if t.strip():
-                out.append(html.unescape(re.sub(r"<[^>]+>", "", t)))
+        buf = []
+        for m in re.finditer(r"<hp:t(?:\s[^>]*)?>(.*?)</hp:t>|</hp:p>|<hp:p[\s>]", xml, flags=re.S):
+            if m.group(1) is not None:
+                buf.append(html.unescape(re.sub(r"<[^>]+>", "", m.group(1))))
+            elif buf:
+                line = "".join(buf).strip()
+                if line:
+                    out.append(line)
+                buf = []
+        if "".join(buf).strip():
+            out.append("".join(buf).strip())
     return "\n".join(out)
 
 
 def doc_blocks(rec):
     """나라장터 첨부(과업지시서·제안요청서 우선)를 내려받아 Claude에 넘길 블록으로."""
     docs = sorted(rec.get("docs") or [], key=lambda d: 0 if re.search(r"과업|제안요청|RFP|지시서", d["name"]) else 1)
-    blocks, chars = [], 0
+    blocks, chars, pdf_bytes = [], 0, 0
     for d in docs[:3]:
         ext = d["name"].rsplit(".", 1)[-1].lower()
         if ext not in ("hwp", "hwpx", "pdf", "txt"):
@@ -426,7 +435,8 @@ def doc_blocks(rec):
             continue
         try:
             if ext == "pdf" or data[:4] == b"%PDF":
-                if len(data) <= 8_000_000:
+                if len(data) <= 8_000_000 and pdf_bytes + len(data) <= 16_000_000:
+                    pdf_bytes += len(data)
                     blocks.append({"type": "document", "title": d["name"], "source": {
                         "type": "base64", "media_type": "application/pdf", "data": base64.b64encode(data).decode()}})
                 continue
@@ -510,13 +520,18 @@ def summarize(rec, blocks):
     except anthropic.APIConnectionError as e:
         print(f"  요약 연결 실패 {rec['no']}: {e}", file=sys.stderr)
         return None
+    except Exception as e:  # SDK 버전 차이 등: 요약만 건너뛰고 수집은 계속한다
+        print(f"  요약 오류 {rec['no']}: {type(e).__name__} {str(e)[:200]}", file=sys.stderr)
+        return None
     if resp.stop_reason in ("refusal", "max_tokens"):
         print(f"  요약 중단 {rec['no']}: {resp.stop_reason}", file=sys.stderr)
         return None
     text = next((b.text for b in resp.content if b.type == "text"), "")
     try:
         d = json.loads(text)
-    except ValueError:
+        if not all(isinstance(d.get(k), str) for k in ("what", "scale", "terms")):
+            return None
+    except (ValueError, AttributeError):
         return None
     labels = SUMMARY_LABELS[src]
     return [{"label": labels[i], "text": d[k].strip()} for i, k in enumerate(("what", "scale", "terms"))]
@@ -527,23 +542,32 @@ def summarize_batch(recs, texts):
     sc = CFG.get("summary") or {}
     if not os.environ.get("ANTHROPIC_API_KEY") or not sc.get("enabled", True):
         return 0
-    done = 0
+    done = tried = 0
+    deadline = time.monotonic() + int(sc.get("time_budget_sec", 240))
     for rec in recs:
-        if done >= int(sc.get("max_per_run", 20)):
+        if tried >= int(sc.get("max_per_run", 20)) or time.monotonic() > deadline:
             break
-        if rec.get("summary"):
+        if rec.get("summary") or rec.get("summaryFails", 0) >= 2:
             continue
-        if source_of(rec) == "bid":
-            blocks = doc_blocks(rec)
-        else:
-            t = texts.get(rec["no"], "")
-            blocks = [{"type": "text", "text": t}] if len(t) >= 40 else []
+        try:
+            if source_of(rec) == "bid":
+                blocks = doc_blocks(rec)
+            else:
+                t = texts.get(rec["no"], "")
+                blocks = [{"type": "text", "text": t}] if len(t) >= 40 else []
+        except Exception as e:
+            print(f"  첨부 처리 오류 {rec['no']}: {e}", file=sys.stderr)
+            blocks = []
         if not blocks:
             continue
+        tried += 1
         s = summarize(rec, blocks)
         if s:
             rec["summary"] = s
+            rec.pop("summaryFails", None)
             done += 1
+        else:
+            rec["summaryFails"] = rec.get("summaryFails", 0) + 1
     return done
 
 
@@ -751,6 +775,8 @@ def main():
     def carry(rec, prev):
         if prev and prev.get("summary") and not rec.get("summary"):
             rec["summary"] = prev["summary"]
+        if prev and prev.get("summaryFails") and not rec.get("summary"):
+            rec["summaryFails"] = prev["summaryFails"]
         return rec
 
     # 나라장터가 응답하지 않아도 나머지 수집·기록 저장은 계속한다
@@ -799,6 +825,7 @@ def main():
         seen[no] = "000"
         if not (first_run or km_first):
             outbox.append((rec, False))
+    down = set() if km else {"KM"}  # 이번 회차 응답이 없던 출처: 기록을 지우지 않는다
     if km:
         print(f"크몽 의뢰 {len(km)}건 확인" + (" (첫 실행: 기록만)" if km_first else ""))
 
@@ -813,6 +840,7 @@ def main():
          lambda it: (it.get("supt_regin") or "").strip()),
     ):
         if not items:
+            down.add(prefix)
             continue
         first = not any(k.startswith(prefix) for k in seen)
         picked = 0
@@ -855,11 +883,13 @@ def main():
     if DRY_RUN:
         return
     cutoff = (now - timedelta(days=CFG["keep_days"])).strftime("%Y-%m-%d")
-    keep = sorted((r for r in by_no.values() if r["posted"][:10] >= cutoff or r["no"] in live_grants),
+    # 한 회차 장애로 기록이 지워지면, 복구 뒤 같은 공고가 '새 공고'로 다시 울린다
+    keep = sorted((r for r in by_no.values()
+                   if r["posted"][:10] >= cutoff or r["no"] in live_grants or r["no"][:2] in down),
                   key=lambda r: r["posted"], reverse=True)
     keep_nos = {r["no"] for r in keep}
     live = {b["bidNtceNo"] for b in cands} | {f"KM{q['id']}" for q in km} | live_grants
-    seen = {k: v for k, v in seen.items() if k in keep_nos or k in live}
+    seen = {k: v for k, v in seen.items() if k in keep_nos or k in live or k[:2] in down}
     SEEN_PATH.parent.mkdir(exist_ok=True)
     SEEN_PATH.write_text(json.dumps(seen, ensure_ascii=False, indent=0))
     BIDS_PATH.write_text(json.dumps(keep, ensure_ascii=False, indent=1), encoding="utf-8")
