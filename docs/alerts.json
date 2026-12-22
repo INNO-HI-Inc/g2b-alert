@@ -1,1 +1,32 @@
-[]
+[
+ {
+  "id": "dash-safehi-202612221606",
+  "kind": "dash",
+  "level": "urgent",
+  "title": "안심하이 접속 안 됨",
+  "body": "도메인 주소를 찾을 수 없음(DNS)",
+  "source": "안심하이",
+  "posted": "2026-12-22 16:06",
+  "url": "https://safehi.app/",
+  "metrics": [
+   {
+    "label": "응답",
+    "value": "-"
+   },
+   {
+    "label": "연속 실패",
+    "value": "2회"
+   },
+   {
+    "label": "점검 주소",
+    "value": "safehi.app"
+   }
+  ],
+  "events": [
+   {
+    "time": "16:06",
+    "text": "장애 감지 · 도메인 주소를 찾을 수 없음(DNS)"
+   }
+  ]
+ }
+]
