@@ -1,5 +1,35 @@
 [
  {
+  "id": "dash-hinow-feed-202612240242",
+  "kind": "dash",
+  "level": "warn",
+  "title": "하이나우 수집기 갱신 멈춤",
+  "body": "6시간째 갱신이 멈춤 (마지막 12/23 20:18)",
+  "source": "하이나우 수집기",
+  "posted": "2026-12-24 02:42",
+  "url": "https://inno-hi-inc.github.io/g2b-alert/updated.txt",
+  "metrics": [
+   {
+    "label": "응답",
+    "value": "200"
+   },
+   {
+    "label": "연속 실패",
+    "value": "2회"
+   },
+   {
+    "label": "점검 주소",
+    "value": "inno-hi-inc.github.io"
+   }
+  ],
+  "events": [
+   {
+    "time": "02:42",
+    "text": "장애 감지 · 6시간째 갱신이 멈춤 (마지막 12/23 20:18)"
+   }
+  ]
+ },
+ {
   "id": "dash-safehi-202612221606",
   "kind": "dash",
   "level": "urgent",
@@ -15,7 +45,7 @@
    },
    {
     "label": "연속 실패",
-    "value": "7회"
+    "value": "8회"
    },
    {
     "label": "점검 주소",
