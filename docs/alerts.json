@@ -2,9 +2,9 @@
  {
   "id": "dash-hinow-feed-202612240242",
   "kind": "dash",
-  "level": "warn",
-  "title": "하이나우 수집기 갱신 멈춤",
-  "body": "6시간째 갱신이 멈춤 (마지막 12/23 20:18)",
+  "level": "resolved",
+  "title": "하이나우 수집기 복구됨",
+  "body": "복구됨 · 4시간 33분 동안 장애",
   "source": "하이나우 수집기",
   "posted": "2026-12-24 02:42",
   "url": "https://inno-hi-inc.github.io/g2b-alert/updated.txt",
@@ -14,8 +14,8 @@
     "value": "200"
    },
    {
-    "label": "연속 실패",
-    "value": "2회"
+    "label": "장애 시간",
+    "value": "4시간 33분"
    },
    {
     "label": "점검 주소",
@@ -26,6 +26,10 @@
    {
     "time": "02:42",
     "text": "장애 감지 · 6시간째 갱신이 멈춤 (마지막 12/23 20:18)"
+   },
+   {
+    "time": "07:15",
+    "text": "복구 확인 · 응답 146ms"
    }
   ]
  },
@@ -45,7 +49,7 @@
    },
    {
     "label": "연속 실패",
-    "value": "8회"
+    "value": "9회"
    },
    {
     "label": "점검 주소",

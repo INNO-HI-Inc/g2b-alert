@@ -5,7 +5,7 @@
   "cert_checked": "2026-12-24"
  },
  "safehi": {
-  "fails": 8,
+  "fails": 9,
   "open": "dash-safehi-202612221606"
  },
  "oneul-news": {
@@ -14,8 +14,8 @@
   "cert_checked": "2026-12-24"
  },
  "hinow-feed": {
-  "fails": 2,
-  "open": "dash-hinow-feed-202612240242",
-  "cert_checked": "2026-12-23"
+  "fails": 0,
+  "open": null,
+  "cert_checked": "2026-12-24"
  }
 }
