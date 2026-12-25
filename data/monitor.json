@@ -2,20 +2,20 @@
  "homepage": {
   "fails": 0,
   "open": null,
-  "cert_checked": "2026-12-25"
+  "cert_checked": "2026-12-26"
  },
  "safehi": {
-  "fails": 15,
+  "fails": 16,
   "open": "dash-safehi-202612221606"
  },
  "oneul-news": {
   "fails": 0,
   "open": null,
-  "cert_checked": "2026-12-25"
+  "cert_checked": "2026-12-26"
  },
  "hinow-feed": {
   "fails": 0,
   "open": null,
-  "cert_checked": "2026-12-25"
+  "cert_checked": "2026-12-26"
  }
 }
